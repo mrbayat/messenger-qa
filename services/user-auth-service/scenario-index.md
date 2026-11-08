@@ -2,7 +2,7 @@
 
 این فایل فهرست قابل پیاده‌سازی است. شرح اجرا داخل فایل هر سناریو است، نه این‌جا.
 
-روش این فاز: هر قابلیت Business یک پوشه دارد، نه هر Endpoint. برای هر سؤال عملکردی مستقل فقط نوعی آمده که همان سؤال را جواب می‌دهد. پنج نوع برای یک مسیر ساخته نشده است. سلامت، خروج دستگاه، خروج وب، و job پاکسازی سناریو ندارند. فهرست بازگشت در [`deferred.md`](deferred.md) است. سؤال باز و ریسک در [`open-questions.md`](open-questions.md) و [`performance-risks.md`](performance-risks.md) مانده‌اند.
+روش این فاز: هر قابلیت Business یک پوشه دارد، نه هر Endpoint. برای هر سؤال عملکردی مستقل فقط نوعی آمده که همان سؤال را جواب می‌دهد. پنج نوع برای یک مسیر ساخته نشده است. سلامت و job پاکسازی سناریو ندارند. فهرست بازگشت در [`deferred.md`](deferred.md) است. سؤال باز و ریسک در [`open-questions.md`](open-questions.md) و [`performance-risks.md`](performance-risks.md) مانده‌اند.
 
 پیش‌فرض بار فاز ۱ از [D-106](../../docs/decisions.md) در فایل هر سناریو نشسته است. این عدد SLO محصول نیست. هر سناریوی این فهرست `ready` است.
 
@@ -15,6 +15,8 @@
 | REF | session-refresh | تازه‌سازی نشست | active |
 | EMAIL | email-change | تغییر ایمیل | active |
 | CHK | user-lookup | بررسی وجود کاربر | active |
+| DLO | device-logout | خروج یک دستگاه | active |
+| WLO | web-logout | خروج نشست وب | active |
 
 ## سناریوها
 
@@ -32,6 +34,8 @@
 | [PT.UAS.REF.STRESS.001](scenarios/session-refresh/PT.UAS.REF.STRESS.001.md) | ارائهٔ همزمان یک refresh | REF | STRESS | P1 | ready | |
 | [PT.UAS.EMAIL.LOAD.001](scenarios/email-change/PT.UAS.EMAIL.LOAD.001.md) | پایداری تغییر ایمیل | EMAIL | LOAD | P2 | ready | |
 | [PT.UAS.CHK.LOAD.001](scenarios/user-lookup/PT.UAS.CHK.LOAD.001.md) | پایداری بررسی وجود کاربر | CHK | LOAD | P2 | ready | |
+| [PT.UAS.DLO.LOAD.001](scenarios/device-logout/PT.UAS.DLO.LOAD.001.md) | پایداری خروج یک دستگاه از موبایل | DLO | LOAD | P1 | ready | |
+| [PT.UAS.WLO.LOAD.001](scenarios/web-logout/PT.UAS.WLO.LOAD.001.md) | پایداری خروج نشست وب | WLO | LOAD | P1 | ready | |
 
 ستون «مسدود به» برای وضعیت `blocked` شناسهٔ `Q.*` یا `DECISION_REQUIRED` همان فایل است. برای `ready` خالی است.
 
