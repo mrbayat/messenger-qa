@@ -6,7 +6,8 @@
 | --- | --- | --- |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | User Auth Service — Architecture Documentation | version: unversioned |
 | [`REST_API.md`](REST_API.md) | User Auth Service — REST API Reference | version: unversioned |
+| [`KAFKA_TOPICS.md`](KAFKA_TOPICS.md) | Kafka topics — user-auth-service | version: unversioned |
+| [`REFRESH_TOKEN.md`](REFRESH_TOKEN.md) | Refresh Token — نحوه اجرا | version: unversioned |
+| [`config.develop.yaml`](config.develop.yaml) | config.develop.yaml | version: unversioned |
 
-ارجاع `./ARCHITECTURE.md` و `./REST_API.md` داخل خود سندها با همین پوشه معتبر است.
-
-هر دو سند به `KAFKA_TOPICS.md` و `REFRESH_TOKEN.md` هم ارجاع می‌دهند. آن دو فایل همراه این تحویل نیامده‌اند.
+ارجاع بین سندهای Markdown با همین پوشه معتبر است. `REFRESH_TOKEN.md` به `FLOWS.md` و `REFRESH_TOKEN_RUNBOOK.md` هم ارجاع می‌دهد. آن دو فایل تحویل نشده‌اند.
