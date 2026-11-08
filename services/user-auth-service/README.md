@@ -8,7 +8,7 @@
 | Prefix | `UAS` مطابق [`docs/services.md`](../../docs/services.md) |
 | وضعیت تحلیل | سناریوی این فاز `ready` است |
 
-در این فاز فقط همین سرویس، و فقط از روی پاسخ HTTP، سنجیده می‌شود. ورود مجدد کاربر موجود در `PT.UAS.OTP.LOAD.003` است. خروج دستگاه، خروج وب، شاخهٔ ۴۰۰ تأیید QR، و job پاکسازی در [`deferred.md`](deferred.md) برای بازگشت بعدی فهرست شده‌اند.
+در این فاز فقط همین سرویس، و فقط از روی پاسخ HTTP، سنجیده می‌شود. ورود مجدد کاربر موجود در `PT.UAS.OTP.LOAD.003` است. رد شدن approve روی سقف دستگاه ثانویه در `PT.UAS.QR.LOAD.003` است. خروج دستگاه، خروج وب، و job پاکسازی در [`deferred.md`](deferred.md) برای بازگشت بعدی فهرست شده‌اند.
 
 ## مسئله و مسئولیت
 
@@ -100,14 +100,14 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2�
 | Kafka | رویداد ورود و مصرف job | غیرهمگام برای رویداد دامنه | SOURCE: Kafka topics — user-auth-service \| version: unversioned \| رفتار publish |
 | signal-keys-service | شمارش دستگاه در approve، و حذف دستگاه در ورود مجدد و خروج | همگام gRPC | SOURCE: User Auth Service — Architecture Documentation \| version: unversioned \| §5.2 |
 
-کندی Kafka به نتیجهٔ عملکرد نسبت داده نمی‌شود. کندی signal-keys فقط در `PT.UAS.OTP.LOAD.003` داخل Latency است، چون `DeleteUser` پیش از پاسخ HTTP برمی‌گردد. مرز هر سناریو در Dependencies همان فایل است.
+کندی Kafka به نتیجهٔ عملکرد نسبت داده نمی‌شود. کندی signal-keys در `PT.UAS.OTP.LOAD.003` و `PT.UAS.QR.LOAD.003` داخل Latency است، چون `DeleteUser` و `CountUserDevices` پیش از پاسخ HTTP برمی‌گردند. مرز هر سناریو در Dependencies همان فایل است.
 
 ## قواعد Business مؤثر بر بار
 
 - هر شماره در هر لحظه یک OTP فعال دارد. TTL در `config.develop.yaml` برابر ۱۲۰ ثانیه است.
 - ورود این فاز همیشه `otp/send` و بعد `otp/verify` است. مقدار کد در مخزن نوشته نمی‌شود.
 - شماره و ایمیل غیرخالی یکتا هستند.
-- سقف دستگاه ثانویه در develop برابر ۲ است. شاخهٔ ۴۰۰ این سقف در این فاز سنجیده نمی‌شود.
+- سقف دستگاه ثانویه در develop برابر ۲ است. شمار ثانویه `CountUserDevices − 1` است. شاخهٔ ۴۰۰ این سقف سناریوی `PT.UAS.QR.LOAD.003` است.
 - سیاست refresh در develop برابر `family` است. ارائهٔ همزمان یک توکن پشت قفل ردیف صف می‌شود. آستانهٔ سوءاستفاده برابر ۳ و پنجرهٔ grace برابر ۶۰۴۸۰۰ ثانیه است.
 - سقف اتصال Primary در develop برابر ۲۰ و Redis برابر ۲۰۰ است. این‌ها آستانهٔ قبولی تست نیستند.
 

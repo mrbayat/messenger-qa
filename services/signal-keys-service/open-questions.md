@@ -13,6 +13,6 @@ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §3؛ SOURCE: Signa
 
 ردیفی با وضعیت `open` نیست.
 
-یادداشت برای بازگشت بعدی `user-auth`، بدون اثر روی سناریوی همین سرویس: `CountUserDevices` برای کاربر ناشناس `OK` با `count` برابر ۰ برمی‌گرداند، نه `NotFound`. این با فرض `Q.UAS.003` یکی نیست و آنجا جدا مانده است.
+`CountUserDevices` برای کاربر ناشناس `OK` با `count` برابر ۰ برمی‌گرداند، نه `NotFound`. `Q.UAS.003` با همین قرارداد بسته شد: ۴۰۰ تأیید QR در user-auth برای سقف دستگاه ثانویه است، نه برای کاربر بدون دستگاه.
 
 SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §15

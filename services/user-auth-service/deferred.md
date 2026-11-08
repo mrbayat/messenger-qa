@@ -22,16 +22,6 @@
 
 SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.5 و §4.12
 
-### شاخهٔ ۴۰۰ تأیید QR
-
-شناسهٔ مرتبط: `Q.UAS.003`.
-
-`PT.UAS.QR.LOAD.001` فقط approve با وضعیت ۲۰۰ را می‌سنجد. ۴۰۰ ناشی از `CountUserDevices` با `NOT_FOUND`، یا رسیدن شمار دستگاه ثانویه به سقف، موکول است. سقف در develop برابر ۲ است.
-
-SOURCE: config.develop.yaml | version: unversioned | auth.qr_max_secondary_devices؛ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
-
-بازگشت: همراه سنجش signal-keys، نه با عوض کردن نشانهٔ موفقیت سناریوی ۲۰۰.
-
 ### پاکسازی refresh با پیام job
 
 شناسهٔ مرتبط: `RSK.UAS.012`.

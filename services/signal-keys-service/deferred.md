@@ -32,7 +32,7 @@ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §21.3؛ SOURCE: Si
 
 ### یادداشت برای user-auth
 
-`CountUserDevices` برای کاربر ناشناس `OK` و `count` برابر ۰ است. فرض `NOT_FOUND` در `Q.UAS.003` با این قرارداد یکی نیست. شاخهٔ ۴۰۰ تأیید QR همچنان موکول `user-auth` است و این‌جا بازنویسی نمی‌شود.
+`CountUserDevices` برای کاربر ناشناس `OK` و `count` برابر ۰ است. `Q.UAS.003` در user-auth بسته شده و شاخهٔ ۴۰۰ سقف دستگاه سناریوی `PT.UAS.QR.LOAD.003` است. این سرویس آن سناریو را بازنویسی نمی‌کند.
 
 SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §15
 

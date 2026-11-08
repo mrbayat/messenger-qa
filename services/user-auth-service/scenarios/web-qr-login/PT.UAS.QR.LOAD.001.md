@@ -14,7 +14,7 @@
 
 ## 4. Description
 
-بازیگر وب از gateway توکن ناشناس و توکن جفت‌شدن می‌گیرد. بازیگر موبایل، که نشستش پیش از پنجره ساخته شده، همان توکن را approve می‌کند. سپس وب ورود را complete می‌کند. واحد کار یک ورود وب کامل است. هر کاربر وب یک توکن جفت‌شدن تازه دارد و هر کاربر موبایل در این اجرا فقط یک approve می‌زند، تا شاخهٔ سقف دستگاه هدف تست نباشد. شاخهٔ ۴۰۰ مربوط به signal-keys هدف این سناریو نیست.
+بازیگر وب از gateway توکن ناشناس و توکن جفت‌شدن می‌گیرد. بازیگر موبایل، که نشستش پیش از پنجره ساخته شده، همان توکن را approve می‌کند. سپس وب ورود را complete می‌کند. واحد کار یک ورود وب کامل است. هر کاربر وب یک توکن جفت‌شدن تازه دارد و هر کاربر موبایل در این اجرا فقط یک approve می‌زند، تا شاخهٔ سقف دستگاه هدف تست نباشد. رد شدن روی سقف سؤال `PT.UAS.QR.LOAD.003` است.
 
 ## 5. Preconditions
 
@@ -22,7 +22,7 @@
 - گام approve از کلاینت موبایل با هدر `Authorization: Bearer <accessToken>` به gateway می‌رود. `Q.UAS.001` بسته شده است.
 - Redis و PostgreSQL پاسخ می‌دهند.
 - برای هر ورود وب، یک کاربر موبایل با access token معتبر از مسیر OTP آماده است. ساخت آن کاربر خارج از پنجره است و از شمارهٔ سناریوهای OTP این اجرا استفاده نمی‌کند.
-- approve برای این کاربرها ۲۰۰ برمی‌گرداند. چیدن حالت `NOT_FOUND` یا سقف دستگاه انجام نمی‌شود. `Q.UAS.003`
+- approve برای این کاربرها ۲۰۰ برمی‌گرداند. دستگاه اضافه ثبت نمی‌شود. سقف دستگاه سؤال `PT.UAS.QR.LOAD.003` است.
 - توکن جفت‌شدن این اجرا با اجرای دیگر مشترک نیست.
 
 ## 6. Test Flow
@@ -66,7 +66,7 @@
 | Data mix | not applicable — یک کلاس ورود وب |
 | Stop condition | اگر در هر بازهٔ پیوستهٔ ۶۰ ثانیه از steady state نرخ خطا، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد اجرا قطع می‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه هم اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
-TTL توکن QR در develop برابر ۲۰۰ ثانیه است. SOURCE: config.develop.yaml | version: unversioned | auth.qr_expire_seconds. سقف دستگاه ثانویه در develop برابر ۲ است و این سناریو با یک approve برای هر کاربر موبایل آن شاخه را هدف نمی‌گیرد. SOURCE: config.develop.yaml | version: unversioned | auth.qr_max_secondary_devices
+TTL توکن QR در develop برابر ۲۰۰ ثانیه است. SOURCE: config.develop.yaml | version: unversioned | auth.qr_expire_seconds. سقف دستگاه ثانویه در develop برابر ۲ است. این سناریو با یک approve برای هر کاربر موبایل آن شاخه را هدف نمی‌گیرد و کاربران `PT.UAS.QR.LOAD.003` را مصرف نمی‌کند. SOURCE: config.develop.yaml | version: unversioned | auth.qr_max_secondary_devices
 
 ## 10. Expected Behavior
 
@@ -132,3 +132,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 | 2026-11-08 | — | ثبت اولیه |
 | 2026-11-08 | Q.UAS.001 | هدر Bearer برای approve و نام کوکی‌های complete نوشته شد |
 | 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |
+| 2026-11-08 | Q.UAS.003 | شاخهٔ سقف دستگاه به `PT.UAS.QR.LOAD.003` ارجاع شد |

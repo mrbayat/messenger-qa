@@ -2,7 +2,7 @@
 
 این فایل فهرست قابل پیاده‌سازی است. شرح اجرا داخل فایل هر سناریو است، نه این‌جا.
 
-روش این فاز: هر قابلیت Business یک پوشه دارد، نه هر Endpoint. برای هر سؤال عملکردی مستقل فقط نوعی آمده که همان سؤال را جواب می‌دهد. پنج نوع برای یک مسیر ساخته نشده است. سلامت، خروج دستگاه، خروج وب، شاخهٔ ۴۰۰ تأیید QR، و job پاکسازی سناریو ندارند. فهرست بازگشت در [`deferred.md`](deferred.md) است. سؤال باز و ریسک در [`open-questions.md`](open-questions.md) و [`performance-risks.md`](performance-risks.md) مانده‌اند.
+روش این فاز: هر قابلیت Business یک پوشه دارد، نه هر Endpoint. برای هر سؤال عملکردی مستقل فقط نوعی آمده که همان سؤال را جواب می‌دهد. پنج نوع برای یک مسیر ساخته نشده است. سلامت، خروج دستگاه، خروج وب، و job پاکسازی سناریو ندارند. فهرست بازگشت در [`deferred.md`](deferred.md) است. سؤال باز و ریسک در [`open-questions.md`](open-questions.md) و [`performance-risks.md`](performance-risks.md) مانده‌اند.
 
 پیش‌فرض بار فاز ۱ از [D-106](../../docs/decisions.md) در فایل هر سناریو نشسته است. این عدد SLO محصول نیست. هر سناریوی این فهرست `ready` است.
 
@@ -25,6 +25,7 @@
 | [PT.UAS.OTP.LOAD.003](scenarios/mobile-login/PT.UAS.OTP.LOAD.003.md) | پایداری ورود مجدد کاربر موجود | OTP | LOAD | P1 | ready | |
 | [PT.UAS.QR.LOAD.001](scenarios/web-qr-login/PT.UAS.QR.LOAD.001.md) | پایداری تکمیل ورود وب | QR | LOAD | P0 | ready | |
 | [PT.UAS.QR.LOAD.002](scenarios/web-qr-login/PT.UAS.QR.LOAD.002.md) | نظرسنجی وضعیت QR | QR | LOAD | P1 | ready | |
+| [PT.UAS.QR.LOAD.003](scenarios/web-qr-login/PT.UAS.QR.LOAD.003.md) | رد شدن تأیید QR روی سقف دستگاه ثانویه | QR | LOAD | P1 | ready | |
 | [PT.UAS.REF.LOAD.001](scenarios/session-refresh/PT.UAS.REF.LOAD.001.md) | پایداری چرخش نشست‌های مستقل | REF | LOAD | P0 | ready | |
 | [PT.UAS.REF.LOAD.002](scenarios/session-refresh/PT.UAS.REF.LOAD.002.md) | تکرار refresh داخل پنجرهٔ grace | REF | LOAD | P1 | ready | |
 | [PT.UAS.REF.SOAK.001](scenarios/session-refresh/PT.UAS.REF.SOAK.001.md) | چرخش طولانی و انباشت نشست | REF | SOAK | P1 | ready | |
