@@ -20,7 +20,7 @@ SOURCE: Refresh token runbook | version: unversioned | §7؛ SOURCE: config.deve
 
 شناسهٔ مرتبط: `RSK.UAS.011`.
 
-`POST /api/auth/v1/devices/logout` و `POST /api/auth/v1/web/logout` نوشته نشدند، چون هر دو پیش از پاکسازی محلی signal-keys را مستقیم درگیر می‌کنند. خروج دستگاه نقش `user.mobile` و هدر Bearer می‌خواهد. خروج وب `X-User-ID` و `X-Device-ID` را از gateway می‌گیرد و کوکی‌های `accessToken` و `refreshToken` را پاک می‌کند.
+`POST /api/auth/v1/devices/logout` و `POST /api/auth/v1/web/logout` نوشته نشدند، چون هر دو پیش از پاکسازی محلی signal-keys را مستقیم درگیر می‌کنند. خروج دستگاه نقش `user.mobile` و هدر Bearer می‌خواهد. خروج وب `X-User-ID` و `X-Device-ID` را از gateway می‌گیرد و کوکی‌های `accessToken` و `refreshToken` را پاک می‌کند. FLOWS هر کدام را یک فراخوانی می‌داند و این ترتیب از قبل در REST بود. جریان D، خروج کامل موبایل، در FLOWS روت HTTP ندارد.
 
 بازگشت: بعد از اینکه سناریوی خود signal-keys موجود است، یا وقتی تماس این دو مسیر در محدوده قرار گرفت. دو سؤال جدا هستند و یک سناریو نمی‌شوند.
 
@@ -35,12 +35,6 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.5 
 SOURCE: Kafka topics — user-auth-service | version: unversioned | §5 و §6
 
 بازگشت: سناریوی جدا برای خود مصرف‌کننده، اگر تصمیم شود اثر job هم سنجیده شود. این مسیر با پاسخ HTTP ورود پوشانده نمی‌شود.
-
-## سندهایی که نرسیده‌اند
-
-شناسهٔ مرتبط: `Q.UAS.004`.
-
-`REFRESH_TOKEN_RUNBOOK.md` در `source/` است. متنش ترتیب فراخوانی کلاینت را ندارد. چرخش کلید `AUTH_REFRESH_SUCCESSOR_ENC_KEY` را تک‌مقداری می‌داند و می‌گوید نقشهٔ چندکلیدی هنوز وصل نیست. این کار استقرار است، نه بار کلاینت، و سناریوی جدا نگرفت. `FLOWS.md`، جریان C، هنوز در `source/` نیست. اگر برسد و ترتیب کلاینت را چیزی بگوید که در `REFRESH_TOKEN.md` نیست، سناریوی refresh همان‌وقت بازبینی می‌شود.
 
 ## اسکریپت
 

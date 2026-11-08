@@ -122,6 +122,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 - ساخت کاربر موبایل کار زمینه‌ای است و داخل Latency ورود وب نیست.
 - approve فقط هدر `Authorization: Bearer <accessToken>` موبایل را می‌فرستد. کوکی وب روی این گام نیست.
 - یک کاربر موبایل بیش از یک approve در این اجرا نمی‌زند.
+- FLOWS جریان B گام `qr/anon-token` را اختیاری می‌داند و `qr/status` را بین request و complete می‌گذارد. poll سؤال `PT.UAS.QR.LOAD.002` است. این سناریو همان چهار گام قبلی را می‌سنجد.
 - Think time خارج از Latency است.
 - اسکریپت هنوز ساخته نشده است. `D-101` باز است.
 
@@ -133,3 +134,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 | 2026-11-08 | Q.UAS.001 | هدر Bearer برای approve و نام کوکی‌های complete نوشته شد |
 | 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |
 | 2026-11-08 | Q.UAS.003 | شاخهٔ سقف دستگاه به `PT.UAS.QR.LOAD.003` ارجاع شد |
+| 2026-11-08 | Q.UAS.004 | ترتیب FLOWS با همین چهار گام سازگار است. poll جدا ماند |
