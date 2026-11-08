@@ -19,7 +19,7 @@
 ## 5. Preconditions
 
 - محیط اجرا `D-102` است.
-- شکل ارائهٔ access token به gateway `Q.UAS.001` است و تا باز بودن آن این سناریو اجرا نمی‌شود.
+- کلاینت موبایل access token را با `Authorization: Bearer <accessToken>` به gateway می‌فرستد. `Q.UAS.001` بسته شده است.
 - PostgreSQL Replica پاسخ می‌دهد.
 - شماره‌های هدف پیش از پنجره کاربر شده‌اند.
 - access tokenها از ورود OTP جدا ساخته شده‌اند و ساختشان داخل پنجره نیست.
@@ -27,14 +27,14 @@
 ## 6. Test Flow
 
 1. آماده‌سازی، خارج از پنجره: شماره‌های هدف با `otp/send` و `otp/verify` کاربر می‌شوند. جدا از آن، برای هر کاربر مجازی یک access token ساخته می‌شود.
-2. اجرای بار: کاربر از gateway وجود شمارهٔ هدف خودش را می‌پرسد.
+2. اجرای بار: کاربر از gateway، با `Authorization: Bearer <accessToken>`، وجود شمارهٔ هدف خودش را می‌پرسد.
 3. مشاهده: پاسخ ۲۰۰ است و `data.exists` برابر `true` است.
 
 ## 7. API / Operations
 
 | ترتیب | بازیگر | عملیات | پروتکل | کلاس درخواست | نشانهٔ موفقیت | منبع |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | کلاینت از gateway | `POST /api/auth/v1/check-user` | HTTP | شمارهٔ دارای کاربر | HTTP ۲۰۰ و `exists` برابر `true` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.4 |
+| 1 | کلاینت موبایل از gateway | `POST /api/auth/v1/check-user` | HTTP | `Authorization: Bearer` و شمارهٔ دارای کاربر | HTTP ۲۰۰ و `exists` برابر `true` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.4؛ هدر: Q.UAS.001 |
 
 ## 8. Test Data
 
@@ -112,7 +112,7 @@ SOURCE: User Auth Service — Architecture Documentation | version: unversioned 
 ## 15. Implementation Notes
 
 - ساخت کاربر و توکن داخل Latency پرسش نیست.
-- نام هدر یا کوکی access token تا بسته شدن `Q.UAS.001` نوشته نمی‌شود.
+- درخواست فقط هدر `Authorization: Bearer <accessToken>` دارد. کوکی وب روی این کلاس نیست.
 - Think time خارج از Latency است.
 - اسکریپت هنوز ساخته نشده است. `D-101` باز است.
 
@@ -121,3 +121,4 @@ SOURCE: User Auth Service — Architecture Documentation | version: unversioned 
 | تاریخ | ارجاع | شرح |
 | --- | --- | --- |
 | 2026-11-08 | — | ثبت اولیه |
+| 2026-11-08 | Q.UAS.001 | هدر `Authorization: Bearer` برای بررسی وجود کاربر نوشته شد |

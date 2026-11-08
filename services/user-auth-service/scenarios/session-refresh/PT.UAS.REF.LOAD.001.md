@@ -30,14 +30,14 @@ SOURCE: config.develop.yaml | version: unversioned | auth.refresh_policy
 
 1. آماده‌سازی، خارج از پنجره: برای هر کاربر مجازی یک نشست Mobile یا Web ساخته می‌شود و refresh اولیه نگه داشته می‌شود.
 2. اجرای بار: کاربر refresh جاری خودش را به `token/refresh` می‌دهد. Mobile فقط بدنه می‌فرستد. Web فقط کوکی می‌فرستد. پس از ۲۰۰، refresh جانشین جایگزین refresh جاری همان کاربر می‌شود.
-3. مشاهده: پاسخ ۲۰۰ است. Mobile در بدنه `accessToken` و `refreshToken` دارد. Web بدنهٔ `data` خالی و کوکی‌های تازه دارد.
+3. مشاهده: پاسخ ۲۰۰ است. Mobile در بدنه `accessToken` و `refreshToken` دارد. Web بدنهٔ `data` خالی دارد و کوکی‌های `accessToken` و `refreshToken` را تازه می‌کند.
 
 ## 7. API / Operations
 
 | ترتیب | بازیگر | عملیات | پروتکل | کلاس درخواست | نشانهٔ موفقیت | منبع |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | کلاینت موبایل از gateway | `POST /api/auth/v1/token/refresh` | HTTP | بدنهٔ `refreshToken`، بدون کوکی refresh | HTTP ۲۰۰ و بودن هر دو توکن در `data` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.13 |
-| 1 | کلاینت وب از gateway | `POST /api/auth/v1/token/refresh` | HTTP | کوکی `refreshToken`، بدون بدنه | HTTP ۲۰۰ و `data` خالی، به‌همراه کوکی تازه | SOURCE: Refresh Token — نحوه اجرا \| version: unversioned \| §3 |
+| 1 | کلاینت وب از gateway | `POST /api/auth/v1/token/refresh` | HTTP | کوکی `refreshToken`، بدون بدنه و بدون هدر Bearer | HTTP ۲۰۰، `data` خالی، و تازه‌شدن کوکی‌های `accessToken` و `refreshToken` | SOURCE: Refresh Token — نحوه اجرا \| version: unversioned \| §3؛ نام کوکی: Q.UAS.001 |
 
 اگر هر دو منبع حاضر باشند بدنه برنده است. هر کلاس فقط منبع خودش را می‌فرستد تا این قاعده کلاس را عوض نکند.
 
@@ -68,7 +68,7 @@ SOURCE: config.develop.yaml | version: unversioned | auth.refresh_policy
 
 ### رفتار مستند محصول
 
-چرخش موفق توکن قبلی را superseded می‌کند، جانشین را در PostgreSQL و سپس در replay می‌نویسد، و access تازه می‌دهد. Mobile جفت توکن را در بدنه می‌دهد. Web کوکی را عوض می‌کند و `data` خالی برمی‌گرداند. خطای دامنه ۴۰۱ است و خطای زیرساخت ۵۰۰ با `Retry-After`. مسیر grace در این سناریو هدف نیست، چون هر کاربر بعد از موفقیت جانشین را می‌فرستد.
+چرخش موفق توکن قبلی را superseded می‌کند، جانشین را در PostgreSQL و سپس در replay می‌نویسد، و access تازه می‌دهد. Mobile جفت توکن را در بدنه می‌دهد. Web کوکی‌های `accessToken` و `refreshToken` را عوض می‌کند و `data` خالی برمی‌گرداند. خطای دامنه ۴۰۱ است و خطای زیرساخت ۵۰۰ با `Retry-After`. مسیر grace در این سناریو هدف نیست، چون هر کاربر بعد از موفقیت جانشین را می‌فرستد.
 
 SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.13؛ SOURCE: Refresh Token — نحوه اجرا | version: unversioned | §3 و §4
 
@@ -125,3 +125,4 @@ SOURCE: Refresh Token — نحوه اجرا | version: unversioned | §4 و §5
 | تاریخ | ارجاع | شرح |
 | --- | --- | --- |
 | 2026-11-08 | — | ثبت اولیه |
+| 2026-11-08 | Q.UAS.001 | نام کوکی‌های پاسخ وب `accessToken` و `refreshToken` نوشته شد |
