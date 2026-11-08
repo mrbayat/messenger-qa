@@ -124,7 +124,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 - یک کاربر موبایل بیش از یک approve در این اجرا نمی‌زند.
 - FLOWS جریان B گام `qr/anon-token` را اختیاری می‌داند و `qr/status` را بین request و complete می‌گذارد. poll سؤال `PT.UAS.QR.LOAD.002` است. این سناریو همان چهار گام قبلی را می‌سنجد.
 - Think time خارج از Latency است.
-- اسکریپت هنوز ساخته نشده است. `D-101` باز است.
+- اسکریپت هنوز ساخته نشده است. ابزار k6 است. `D-101`
 
 ## تاریخچه
 
@@ -135,3 +135,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 | 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |
 | 2026-11-08 | Q.UAS.003 | شاخهٔ سقف دستگاه به `PT.UAS.QR.LOAD.003` ارجاع شد |
 | 2026-11-08 | Q.UAS.004 | ترتیب FLOWS با همین چهار گام سازگار است. poll جدا ماند |
+| 2026-11-08 | D-101 | ابزار k6 پذیرفته شد. اسکریپت هنوز نوشته نشده است |

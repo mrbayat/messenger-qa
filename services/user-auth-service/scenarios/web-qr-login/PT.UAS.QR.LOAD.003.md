@@ -130,7 +130,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 - ثبت دستگاه وب با کوکی نشست complete است. کلاینت `X-Device-ID` را خودش نمی‌گذارد.
 - ترتیب کلاینت برای رد شدن، request سپس approve است. شمار دستگاه از REST §4.10 می‌آید: `CountUserDevices − 1`. نمودار FLOWS این شمار را از جدول محلی `user_devices` کشیده است و این سناریو آن جدول را پر نمی‌کند.
 - Think time خارج از Latency است. خواندن status هم خارج از Latency است.
-- اسکریپت هنوز ساخته نشده است. `D-101` باز است.
+- اسکریپت هنوز ساخته نشده است. ابزار k6 است. `D-101`
 
 ## تاریخچه
 
@@ -138,3 +138,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 | --- | --- | --- |
 | 2026-11-08 | Q.UAS.003 | ثبت اولیه. رد شدن approve روی سقف دستگاه ثانویه، جدا از ورود وب ۲۰۰. وضعیت `ready` با پیش‌فرض D-106 |
 | 2026-11-08 | Q.UAS.004 | ترتیب کلاینت با FLOWS یکی است. منبع شمار دستگاه REST ماند |
+| 2026-11-08 | D-101 | ابزار k6 پذیرفته شد. اسکریپت هنوز نوشته نشده است |
