@@ -104,7 +104,7 @@ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §13 و §21.2
 
 ## 15. Implementation Notes
 
-- همزمانی دو چرخش یک دستگاه در [`deferred.md`](../../deferred.md) مانده و شناسه‌اش `RSK.SKS.016` است.
+- همزمانی دو چرخش یک دستگاه `PT.SKS.SPK.STRESS.001` است.
 - اسکریپت هنوز ساخته نشده است.
 
 ## تاریخچه
@@ -112,3 +112,4 @@ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §13 و §21.2
 | تاریخ | ارجاع | شرح |
 | --- | --- | --- |
 | ۲۰۲۶-۱۱-۰۸ | — | ثبت اولیه. وضعیت `blocked` تا ورود عدد بار |
+| ۲۰۲۶-۱۱-۰۸ | RSK.SKS.016 | ارجاع چرخش همزمان به `PT.SKS.SPK.STRESS.001` |

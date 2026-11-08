@@ -2,7 +2,7 @@
 
 هر ردیف یک نقطهٔ حساس است که از مستند همین سرویس درآمده. شناسه: `RSK.<SCOPE>.<NNN>`.
 
-بار هدف و SLO در سندهای تحویلی نیست. سناریو حالا نوشته شده و عدد بعداً وارد می‌شود. نوع `CAPACITY` ساخته نشده است. سقف سرویس سؤال این فاز نیست. ردیف‌هایی که سناریو ندارند در [`deferred.md`](deferred.md) فهرست شده‌اند.
+بار هدف و SLO در سندهای تحویلی نیست. سناریو حالا نوشته شده و عدد بعداً وارد می‌شود. نوع `CAPACITY` ساخته نشده است. سقف سرویس سؤال این فاز نیست. هر ردیف به سناریوی خودش وصل است. عدد بار و موارد بدون سناریو در [`deferred.md`](deferred.md) مانده‌اند.
 
 | ID | عملیات Business | نوع حساسیت | شاهد | نوع تست کاندید | سناریو |
 | --- | --- | --- | --- | --- | --- |
@@ -19,9 +19,9 @@
 | RSK.SKS.011 | گرم کردن کش دستگاه | io | فهرست Replica خوانده می‌شود و هش Redis با `DEL` و `HSET` و `EXPIRE` بازنویسی می‌شود. SOURCE: Signal Keys Service — Architecture & Design Reference \| 2.0.0 \| §15 و §17.5 | LOAD | PT.SKS.DEV.LOAD.002 |
 | RSK.SKS.012 | خروج یک دستگاه وب | io | یک تراکنش دستگاه وب و هویتش را حذف می‌کند، سپس فیلد Redis را برمی‌دارد. بستر غیر وب `InvalidArgument` است. SOURCE: Signal Keys Service — Architecture & Design Reference \| 2.0.0 \| §15 و §17.3 | LOAD | PT.SKS.DEV.LOAD.003 |
 | RSK.SKS.013 | حذف همهٔ دستگاه‌های کاربر | fan-out | یک تراکنش همهٔ ردیف‌های دستگاه و هویت را حذف می‌کند و cascade کلیدها را می‌برد، سپس کل هش Redis پاک می‌شود. SOURCE: Signal Keys Service — Architecture & Design Reference \| 2.0.0 \| §15 و §17.4 | LOAD | PT.SKS.DEV.LOAD.004 |
-| RSK.SKS.014 | ثبت دوبارهٔ همان دستگاه | contention | ایندکس کلید فعال ۴۰۹ می‌دهد و تکرار شناسهٔ کلید امضاشده ۵۰۰. REST حذف ندارد. SOURCE: Signal Keys Service — Architecture & Design Reference \| 2.0.0 \| §5 و §18.4 | STRESS | هنوز نوشته نشده |
-| RSK.SKS.015 | شارژ با شناسهٔ کلید تکراری | contention | تکراری بودن با Primary کلید به ۵۰۰ نگاشت می‌شود، نه ۴۰۹. SOURCE: Signal Keys Service — Architecture & Design Reference \| 2.0.0 \| §13.7 | STRESS | هنوز نوشته نشده |
-| RSK.SKS.016 | چرخش همزمان یک دستگاه | contention | یکی ۲۰۰ می‌شود و دیگری به‌خاطر ایندکس کلید فعال ۴۰۹. SOURCE: Signal Keys Service — REST API Reference \| 2.0.0 \| §21.2 | STRESS | هنوز نوشته نشده |
+| RSK.SKS.014 | ثبت دوبارهٔ همان دستگاه | contention | ایندکس کلید فعال ۴۰۹ می‌دهد و تکرار شناسهٔ کلید امضاشده ۵۰۰. REST حذف ندارد. سناریو شناسه‌های متمایز را می‌زند تا مسیر ۴۰۹ سنجیده شود. SOURCE: Signal Keys Service — Architecture & Design Reference \| 2.0.0 \| §5 و §18.4؛ SOURCE: Signal Keys Service — REST API Reference \| 2.0.0 \| §21.2 | STRESS | PT.SKS.REG.STRESS.001 |
+| RSK.SKS.015 | شارژ با شناسهٔ کلید تکراری | contention | دو شارژ همزمان با یک بدنه: یکی ۲۰۰ و دیگری به‌خاطر کلید اصلی ۵۰۰، نه ۴۰۹. SOURCE: Signal Keys Service — REST API Reference \| 2.0.0 \| §11 و §21.2 | STRESS | PT.SKS.OPK.STRESS.001 |
+| RSK.SKS.016 | چرخش همزمان یک دستگاه | contention | یکی ۲۰۰ می‌شود و دیگری به‌خاطر ایندکس کلید فعال ۴۰۹. SOURCE: Signal Keys Service — REST API Reference \| 2.0.0 \| §21.2 | STRESS | PT.SKS.SPK.STRESS.001 |
 
 نوع حساسیت یکی از این‌هاست: `cpu`، `io`، `fan-out`، `contention`، `downstream`، `connection`، `data-growth`، `queue`.
 
