@@ -4,9 +4,8 @@
 
 `EX` برای مثال مستندات رزرو است. `E2E` پیشوند جریان چندسرویسی است و در این جدول ردیف سرویس نمی‌گیرد. `_template` سرویس نیست.
 
-هنوز ردیفی ثبت نشده است. اولین سرویس با این ستون‌ها اضافه می‌شود:
-
 | Prefix | Slug | نام سرویس | وضعیت | مستندات منبع | یادداشت |
 | --- | --- | --- | --- | --- | --- |
+| UAS | user-auth-service | user-auth-service | active | [`ARCHITECTURE.md`](../services/user-auth-service/source/ARCHITECTURE.md)، [`REST_API.md`](../services/user-auth-service/source/REST_API.md)؛ هر دو `version: unversioned` | پوشه از قالب ساخته شده. تحلیل Business شروع نشده |
 
 وضعیت سرویس: `active` وقتی پوشه‌اش از روی قالب ساخته شده، یا `reserved` وقتی فقط پیشوند نگه داشته شده و تحلیل شروع نشده است.
