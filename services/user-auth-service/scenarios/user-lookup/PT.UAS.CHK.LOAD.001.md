@@ -49,15 +49,15 @@
 
 | فیلد | مقدار |
 | --- | --- |
-| Workload model | DECISION_REQUIRED: مدل closed یا open برای بررسی وجود |
-| Virtual users / concurrency | DECISION_REQUIRED: تعداد کاربر مجازی |
-| Arrival rate | DECISION_REQUIRED: نرخ ورود اگر مدل open باشد؛ اگر closed باشد و pacing جدا از Think time لازم نباشد not applicable |
-| Ramp-up | DECISION_REQUIRED: مدت و شکل رسیدن به بار هدف |
-| Steady state | DECISION_REQUIRED: مدت پنجرهٔ اندازه‌گیری |
+| Workload model | closed — هر کاربر پاسخ را می‌گیرد، Think time را صبر می‌کند، و همان کار را تکرار می‌کند. منبع: D-106 |
+| Virtual users / concurrency | ۲۰ |
+| Arrival rate | not applicable — مدل closed است و pacing جدا از Think time لازم نیست |
+| Ramp-up | ۶۰ ثانیه، خطی، از ۰ تا ۲۰ کاربر |
+| Steady state | ۵ دقیقه |
 | Ramp-down | not applicable — برگشت از بار سؤال این سناریو نیست |
-| Think time | DECISION_REQUIRED: فاصلهٔ دو پرسش یک کاربر |
+| Think time | ۱ ثانیه، ثابت، بین دو کار پیاپی یک کاربر. خارج از Latency. منبع: D-106 |
 | Data mix | not applicable — فقط شمارهٔ موجود |
-| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که اجرا را زود متوقف می‌کند |
+| Stop condition | اگر در هر بازهٔ پیوستهٔ ۶۰ ثانیه از steady state نرخ خطا، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد اجرا قطع می‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه هم اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
 ## 10. Expected Behavior
 
@@ -78,15 +78,15 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.4�
 | Throughput | تعداد پرسش‌های موفق در ثانیه | steady state |
 | Latency | زمان همان `check-user`، بدون Think time. p50، p95، p99، و max | steady state |
 | Error rate | پرسش‌های ناموفق تقسیم بر پرسش‌های انجام‌شده | steady state |
-| Saturation | DECISION_REQUIRED: منبع سیگنال اشباع | steady state |
+| Saturation | نشست client backend روی PostgreSQL Replica این سرویس، هر ۱۰ ثانیه، طبق D-106 | steady state |
 
 ## 12. Success Criteria
 
-- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی بررسی وجود و واحد آن
-- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
-- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
-- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
-- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- Throughput: >= 5 در ثانیه | پنجره: steady state | منبع: D-106
+- Latency p95: < 1000 ms | پنجره: steady state | منبع: D-106
+- Latency p99: < 2000 ms | پنجره: steady state | منبع: D-106
+- Error rate: < 1% | پنجره: steady state | منبع: D-106
+- Saturation: replica client backends <= 24 | پنجره: steady state | منبع: D-106
 - صحت زیر بار: پاسخ ۲۰۰ برای شمارهٔ آماده `exists: true` دارد. آستانهٔ عددی این شرط جدا از Error rate نیست
 
 ## 13. Dependencies
@@ -122,3 +122,4 @@ SOURCE: User Auth Service — Architecture Documentation | version: unversioned 
 | --- | --- | --- |
 | 2026-11-08 | — | ثبت اولیه |
 | 2026-11-08 | Q.UAS.001 | هدر `Authorization: Bearer` برای بررسی وجود کاربر نوشته شد |
+| 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |

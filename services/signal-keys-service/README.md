@@ -1,12 +1,12 @@
 # signal-keys-service
 
-دایرکتوری کلید عمومی برای توافق کلید ناهمگام. سند منبع زیر [`source/`](source/) است. سناریوهای این فاز در [`scenario-index.md`](scenario-index.md) فهرست شده‌اند و تا وارد شدن عدد بار `blocked` هستند.
+دایرکتوری کلید عمومی برای توافق کلید ناهمگام. سند منبع زیر [`source/`](source/) است. سناریوهای این فاز در [`scenario-index.md`](scenario-index.md) فهرست شده‌اند و با پیش‌فرض [D-106](../../docs/decisions.md) وضعیت `ready` دارند.
 
 | | |
 | --- | --- |
 | Slug | `signal-keys-service` |
 | Prefix | `SKS` مطابق [`docs/services.md`](../../docs/services.md) |
-| وضعیت تحلیل | سناریوی این فاز نوشته شده و `blocked` است |
+| وضعیت تحلیل | سناریوی این فاز `ready` است |
 
 در این فاز فقط همین سرویس سنجیده می‌شود. تماس HTTP از gateway است و نشانهٔ موفقیت پاسخ HTTP است. تماس gRPC مستقیم به `UserDeviceService` است و نشانهٔ موفقیت کد `OK` به‌همراه فیلد مستند همان RPC است. انتشار Kafka در نتیجه نیست. سلامت در [`deferred.md`](deferred.md) مانده است.
 

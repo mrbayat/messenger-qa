@@ -44,21 +44,21 @@ SOURCE: config.develop.yaml | version: unversioned | auth.refresh_grace_seconds 
 | --- | --- | --- | --- | --- | --- |
 | نشست Mobile | یکی برای هر کاربر مجازی | زنجیرهٔ مستقل | OTP در آماده‌سازی | بله | پیش از پنجره، جانشین داخل تست |
 
-تعداد چرخش هر زنجیره تابع مدت پنجره و Think time است و هر دو `DECISION_REQUIRED` هستند.
+با ۱۰ زنجیره، Think time برابر ۵ ثانیه و steady برابر ۳۰ دقیقه، هر زنجیره در پنجره حدود ۳۶۰ چرخش دارد. منبع: D-106
 
 ## 9. Load Profile
 
 | فیلد | مقدار |
 | --- | --- |
-| Workload model | DECISION_REQUIRED: مدل closed یا open برای چرخش طولانی |
-| Virtual users / concurrency | DECISION_REQUIRED: تعداد زنجیرهٔ مستقل |
-| Arrival rate | DECISION_REQUIRED: نرخ ورود اگر مدل open باشد؛ اگر closed باشد و pacing جدا از Think time لازم نباشد not applicable |
-| Ramp-up | DECISION_REQUIRED: مدت و شکل رسیدن به بار پایه |
-| Steady state | DECISION_REQUIRED: مدت پنجرهٔ طولانی که سؤال انباشت روی آن سنجیده می‌شود |
+| Workload model | closed — هر کاربر پاسخ را می‌گیرد، Think time را صبر می‌کند، و همان کار را تکرار می‌کند. منبع: D-106 |
+| Virtual users / concurrency | ۱۰ |
+| Arrival rate | not applicable — مدل closed است و pacing جدا از Think time لازم نیست |
+| Ramp-up | ۶۰ ثانیه، خطی، از ۰ تا ۱۰ کاربر |
+| Steady state | ۳۰ دقیقه |
 | Ramp-down | not applicable — سؤال این سناریو افت بعد از قطع بار نیست |
-| Think time | DECISION_REQUIRED: فاصلهٔ دو چرخش یک زنجیره |
+| Think time | ۵ ثانیه، ثابت، بین دو چرخش یک زنجیره. خارج از Latency. منبع: D-106 |
 | Data mix | not applicable — فقط Mobile و فقط مسیر rotation |
-| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که اجرای طولانی را زود متوقف می‌کند |
+| Stop condition | اگر در هر بازهٔ پیوستهٔ ۶۰ ثانیه از steady state نرخ خطا، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد اجرا قطع می‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه هم اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
 ## 10. Expected Behavior
 
@@ -79,15 +79,15 @@ SOURCE: Refresh Token — نحوه اجرا | version: unversioned | §11؛ SOUR
 | Throughput | تعداد چرخش‌های موفق در ثانیه | steady state |
 | Latency | زمان همان درخواست، بدون Think time. p50، p95، p99، و max در پنجرهٔ طولانی | steady state |
 | Error rate | چرخش‌های ناموفق تقسیم بر چرخش‌های تلاش‌شده | steady state |
-| Saturation | DECISION_REQUIRED: منبع سیگنال اشباع، از جمله اگر قرار است رشد ذخیره دیده شود | steady state |
+| Saturation | نشست client backend روی PostgreSQL Primary، هر ۱۰ ثانیه، طبق D-106. شمار ردیف superseded زنجیره‌های همین اجرا در پایان پنجره گزارش می‌شود و آستانه ندارد | steady state |
 
 ## 12. Success Criteria
 
-- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی در پنجرهٔ طولانی و واحد آن
-- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
-- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
-- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
-- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- Throughput: >= 1 در ثانیه | پنجره: steady state | منبع: D-106
+- Latency p95: < 1000 ms | پنجره: steady state | منبع: D-106
+- Latency p99: < 2000 ms | پنجره: steady state | منبع: D-106
+- Error rate: < 1% | پنجره: steady state | منبع: D-106
+- Saturation: primary client backends <= 16 | پنجره: steady state | منبع: D-106
 - صحت زیر بار: not applicable — اثر قابل‌سنجش این فاز همان نشانهٔ موفقیت HTTP است و در Error rate شمرده می‌شود
 
 ## 13. Dependencies
@@ -110,7 +110,7 @@ SOURCE: Refresh Token — نحوه اجرا | version: unversioned | §11؛ SOUR
 ## 15. Implementation Notes
 
 - کاربر بعد از ۲۰۰ توکن قبلی را دوباره نمی‌فرستد.
-- مدت پنجره عدد محصول نیست و تا تصمیم بار خالی می‌ماند.
+- مدت پنجره از D-106 برابر ۳۰ دقیقه است و SLO محصول نیست.
 - Think time خارج از Latency است.
 - اسکریپت هنوز ساخته نشده است. `D-101` باز است.
 
@@ -119,3 +119,4 @@ SOURCE: Refresh Token — نحوه اجرا | version: unversioned | §11؛ SOUR
 | تاریخ | ارجاع | شرح |
 | --- | --- | --- |
 | 2026-11-08 | — | ثبت اولیه |
+| 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |

@@ -25,7 +25,7 @@
 
 ## 6. Test Flow
 
-1. آماده‌سازی، خارج از پنجره: دستگاه با یک کلید امضاشده ثبت می‌شود.
+1. آماده‌سازی، خارج از پنجره: ۲۱۰ دستگاه، هر کدام با یک کلید امضاشده، ثبت می‌شوند. سقف ۲۰ در پروفایل بار تعداد همزمان است، نه تعداد دستگاه.
 2. اجرای بار: هر دستگاه یک‌بار کلید تازه می‌فرستد. درخواست‌های یک دستگاه همزمان نیستند.
 3. مشاهده: پاسخ ۲۰۰ است و `message` برابر `Signed prekey rotated` است.
 
@@ -39,22 +39,22 @@
 
 | موجودیت | حجم | کاردینالیتی | مبدأ مقدار | یکتا به‌ازای کاربر مجازی | پیش‌ساخته یا داخل تست |
 | --- | --- | --- | --- | --- | --- |
-| دستگاه | یکی برای هر کاربر مجازی | یک کلید فعال | ثبت در آماده‌سازی | بله | پیش از پنجره |
+| دستگاه | ۲۱۰ | یک کلید فعال | ثبت در آماده‌سازی | بله | پیش از پنجره |
 | کلید امضاشدهٔ تازه | یکی در هر دستگاه | شناسه تازه، کلید عمومی ۳۳ بایت، امضا ۶۴ بایت | مصنوعی | بله | داخل تست |
 
 ## 9. Load Profile
 
 | فیلد | مقدار |
 | --- | --- |
-| Workload model | DECISION_REQUIRED: مدل closed یا open برای چرخش |
-| Virtual users / concurrency | DECISION_REQUIRED: تعداد کاربر مجازی |
-| Arrival rate | DECISION_REQUIRED: نرخ ورود اگر مدل open باشد؛ وگرنه not applicable |
-| Ramp-up | DECISION_REQUIRED: مدت و شکل رسیدن به بار هدف |
-| Steady state | DECISION_REQUIRED: مدت پنجرهٔ اندازه‌گیری |
+| Workload model | open — هر ورود یک کار یک‌باره است و تکرار نمی‌شود. نرخ ورود از زمان پاسخ جداست. منبع: D-106 |
+| Virtual users / concurrency | سقف ۲۰ کار همزمان ناتمام |
+| Arrival rate | ۱ کار در ثانیه در steady state |
+| Ramp-up | ۶۰ ثانیه، خطی، از ۰ تا ۱ کار در ثانیه |
+| Steady state | ۳ دقیقه روی نرخ ۱ کار در ثانیه |
 | Ramp-down | not applicable — برگشت از بار سؤال این سناریو نیست |
 | Think time | not applicable — هر دستگاه یک چرخش دارد |
 | Data mix | not applicable — یک کلاس چرخش دستگاه‌های مستقل |
-| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که اجرا را زود متوقف می‌کند |
+| Stop condition | اگر در هر بازهٔ پیوستهٔ ۶۰ ثانیه از steady state نرخ خطا، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد اجرا قطع می‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه هم اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
 ## 10. Expected Behavior
 
@@ -75,15 +75,15 @@ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §13 و §21.2
 | Throughput | تعداد چرخش‌های موفق در ثانیه | steady state |
 | Latency | زمان همان PUT. p50، p95، p99، و max | steady state |
 | Error rate | چرخش‌های ناموفق تقسیم بر تلاش‌ها | steady state |
-| Saturation | DECISION_REQUIRED: منبع سیگنال اشباع | steady state |
+| Saturation | نشست client backend روی PostgreSQL Primary این سرویس، هر ۱۰ ثانیه، طبق D-106 | steady state |
 
 ## 12. Success Criteria
 
-- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی چرخش و واحد آن
-- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
-- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
-- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
-- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- Throughput: >= 0.8 در ثانیه | پنجره: steady state | منبع: D-106
+- Latency p95: < 1000 ms | پنجره: steady state | منبع: D-106
+- Latency p99: < 2000 ms | پنجره: steady state | منبع: D-106
+- Error rate: < 1% | پنجره: steady state | منبع: D-106
+- Saturation: primary client backends <= 16 | پنجره: steady state | منبع: D-106
 - صحت زیر بار: not applicable — اثر قابل‌سنجش همین نشانهٔ HTTP است
 
 ## 13. Dependencies
@@ -113,3 +113,4 @@ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §13 و §21.2
 | --- | --- | --- |
 | ۲۰۲۶-۱۱-۰۸ | — | ثبت اولیه. وضعیت `blocked` تا ورود عدد بار |
 | ۲۰۲۶-۱۱-۰۸ | RSK.SKS.016 | ارجاع چرخش همزمان به `PT.SKS.SPK.STRESS.001` |
+| ۲۰۲۶-۱۱-۰۸ | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |

@@ -48,15 +48,15 @@
 
 | فیلد | مقدار |
 | --- | --- |
-| Workload model | DECISION_REQUIRED: مدل رسیدن درخواست‌های یک موج |
-| Virtual users / concurrency | DECISION_REQUIRED: تعداد چرخش همزمان در یک موج، حداقل دو |
-| Arrival rate | DECISION_REQUIRED: اگر موج با نرخ ساخته می‌شود نرخ آن؛ اگر موج فقط همزمان است not applicable |
-| Ramp-up | DECISION_REQUIRED: شکل همزمان شدن درخواست‌های یک موج |
-| Steady state | DECISION_REQUIRED: تعداد موج‌ها و فاصله‌شان |
+| Workload model | موج همزمان — درخواست‌های یک موج با هم شروع می‌شوند. این مدل closed یا open نیست. منبع: D-106 |
+| Virtual users / concurrency | ۱۰ همزمان در هر موج |
+| Arrival rate | not applicable — موج با نرخ ساخته نمی‌شود و درخواست‌های همان موج همزمان‌اند |
+| Ramp-up | بدون پله. هر ۱۰ درخواست یک موج در یک لحظه شروع می‌شوند |
+| Steady state | ۲۰ موج. موج بعدی ۲ ثانیه پس از تمام شدن موج قبل شروع می‌شود |
 | Ramp-down | not applicable — سؤال این سناریو برگشت بار سرویس بعد از موج نیست |
 | Think time | not applicable — داخل موج فاصلهٔ عمدی نیست |
 | Data mix | not applicable — یک دستگاه و شناسه‌های متمایز |
-| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که موج‌های بعدی را متوقف می‌کند |
+| Stop condition | اگر نرخ خطای یک موج، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد موج بعدی شروع نمی‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
 ## 10. Expected Behavior
 
@@ -77,15 +77,15 @@ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §13 و §21.2
 | Throughput | تعداد موج‌های موفق در ثانیه | steady state |
 | Latency | زمان یک PUT، شامل انتظار پشت تراکنش برنده، بدون فاصلهٔ بین موج‌ها. p50، p95، p99، و max | steady state |
 | Error rate | درخواست‌های ناموفق تقسیم بر درخواست‌های موج‌های اندازه‌گیری. ۴۰۹ مورد انتظار در صورت نیست | steady state |
-| Saturation | DECISION_REQUIRED: منبع سیگنال اشباع ایندکس یا اتصال | steady state |
+| Saturation | نشست client backend روی PostgreSQL Primary این سرویس، هر ۱۰ ثانیه، طبق D-106 | steady state |
 
 ## 12. Success Criteria
 
-- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی موج و واحد آن
-- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
-- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
-- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
-- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- Throughput: >= 0.2 در ثانیه | پنجره: steady state | منبع: D-106
+- Latency p95: < 2000 ms | پنجره: steady state | منبع: D-106
+- Latency p99: < 4000 ms | پنجره: steady state | منبع: D-106
+- Error rate: < 1% | پنجره: steady state | منبع: D-106
+- Saturation: primary client backends <= 16 | پنجره: steady state | منبع: D-106
 - صحت زیر بار: هر موج دقیقاً یک پاسخ ۲۰۰ دارد و بقیهٔ پاسخ‌های همان موج ۴۰۹ هستند
 
 ## 13. Dependencies
@@ -115,3 +115,4 @@ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §13 و §21.2
 | تاریخ | ارجاع | شرح |
 | --- | --- | --- |
 | ۲۰۲۶-۱۱-۰۸ | RSK.SKS.016 | ثبت اولیه. وضعیت `blocked` تا ورود عدد بار |
+| ۲۰۲۶-۱۱-۰۸ | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |

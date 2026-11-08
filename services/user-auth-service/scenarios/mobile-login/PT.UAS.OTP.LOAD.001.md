@@ -27,7 +27,7 @@
 
 ## 6. Test Flow
 
-1. آماده‌سازی، خارج از پنجرهٔ اندازه‌گیری: شماره‌های مصنوعی یکتا ساخته می‌شوند. درخواستی به سرویس زده نمی‌شود.
+1. آماده‌سازی، خارج از پنجرهٔ اندازه‌گیری: ۲۱۰ شمارهٔ مصنوعی یکتا ساخته می‌شوند. درخواستی به سرویس زده نمی‌شود. سقف ۲۰ در پروفایل بار تعداد ورود همزمان است، نه تعداد شماره.
 2. اجرای بار: هر کاربر مجازی برای شمارهٔ خودش `otp/send` می‌زند. بعد از Think time، و پیش از پایان TTL همان OTP، `otp/verify` را با همان شماره و کد ثابت می‌زند.
 3. مشاهدهٔ نشانهٔ موفقیت: هر دو پاسخ وضعیت ۲۰۰ دارند. بدنهٔ verify فیلدهای `accessToken` و `refreshToken` را دارد.
 
@@ -44,24 +44,24 @@
 
 | موجودیت | حجم | کاردینالیتی | مبدأ مقدار | یکتا به‌ازای کاربر مجازی | پیش‌ساخته یا داخل تست |
 | --- | --- | --- | --- | --- | --- |
-| شمارهٔ موبایل | برابر تعداد کاربر مجازی | یک شماره برای هر کاربر، بدون ردیف `users` | مصنوعی با الگوی `+989` و ۹ رقم | بله | داخل تست، پیش از پنجره |
+| شمارهٔ موبایل | ۲۱۰ | یک شماره برای هر کاربر، بدون ردیف `users` | مصنوعی با الگوی `+989` و ۹ رقم | بله | داخل تست، پیش از پنجره |
 | `otpCode` | یک مقدار برای کل اجرا | یک کد ثابت | خارج از مخزن، تحویل تیم QA | خیر | خارج از مخزن |
 
-حجم کاربر مجازی `DECISION_REQUIRED` است و در پروفایل بار می‌ماند.
+شمارهٔ شروع‌شده ۲۱۰ است: ۳۰ تا در ramp خطی و ۱۸۰ تا در steady. هر شماره یک ورود است و تکرار نمی‌شود، تا شاخهٔ کاربر موجود اجرا نشود. منبع: D-106
 
 ## 9. Load Profile
 
 | فیلد | مقدار |
 | --- | --- |
-| Workload model | DECISION_REQUIRED: مدل closed یا open برای ورود کامل |
-| Virtual users / concurrency | DECISION_REQUIRED: تعداد کاربر مجازی |
-| Arrival rate | DECISION_REQUIRED: نرخ ورود اگر مدل open باشد؛ اگر closed باشد و pacing جدا از Think time لازم نباشد not applicable |
-| Ramp-up | DECISION_REQUIRED: مدت و شکل رسیدن به بار هدف |
-| Steady state | DECISION_REQUIRED: مدت پنجرهٔ اندازه‌گیری |
+| Workload model | open — هر ورود یک کار یک‌باره است و تکرار نمی‌شود. نرخ ورود از زمان پاسخ جداست. منبع: D-106 |
+| Virtual users / concurrency | سقف ۲۰ کار همزمان ناتمام |
+| Arrival rate | ۱ کار در ثانیه در steady state |
+| Ramp-up | ۶۰ ثانیه، خطی، از ۰ تا ۱ کار در ثانیه |
+| Steady state | ۳ دقیقه روی نرخ ۱ کار در ثانیه |
 | Ramp-down | not applicable — برگشت از بار سؤال این سناریو نیست |
-| Think time | DECISION_REQUIRED: فاصلهٔ send تا verify، خارج از Latency، و کوتاه‌تر از TTL سند |
+| Think time | ۲ ثانیه، ثابت، بین send و verify. خارج از Latency و کوتاه‌تر از TTL برابر ۱۲۰ ثانیه. منبع: D-106 |
 | Data mix | not applicable — یک کلاس ورود اول |
-| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که اجرا را زود متوقف می‌کند |
+| Stop condition | اگر در هر بازهٔ پیوستهٔ ۶۰ ثانیه از steady state نرخ خطا، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد اجرا قطع می‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه هم اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
 TTL سند در develop برابر ۱۲۰ ثانیه است. SOURCE: config.develop.yaml | version: unversioned | auth.otp_expire_seconds. این مقدار آستانهٔ قبولی تأخیر نیست.
 
@@ -84,15 +84,15 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2 
 | Throughput | تعداد ورودهای کامل موفق در ثانیه. صورت: ورودهایی که هر دو گام نشانهٔ موفقیت را دارند. مخرج: طول پنجره | steady state |
 | Latency | زمان از آغاز send تا پاسخ verify، بدون Think time بین دو گام. p50، p95، p99، و max | steady state |
 | Error rate | ورودهای ناموفق تقسیم بر ورودهای شروع‌شده. send ناموفق، verify را در همان ورود اجرا نمی‌کند | steady state |
-| Saturation | DECISION_REQUIRED: منبع سیگنال اشباع که اجراکننده بتواند بخواند | steady state |
+| Saturation | نشست client backend روی PostgreSQL Primary و connected_clients روی Redis این سرویس، هر ۱۰ ثانیه، طبق D-106 | steady state |
 
 ## 12. Success Criteria
 
-- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی ورود کامل و واحد آن
-- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
-- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
-- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
-- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- Throughput: >= 0.8 در ثانیه | پنجره: steady state | منبع: D-106
+- Latency p95: < 1500 ms | پنجره: steady state | منبع: D-106
+- Latency p99: < 3000 ms | پنجره: steady state | منبع: D-106
+- Error rate: < 1% | پنجره: steady state | منبع: D-106
+- Saturation: primary client backends <= 16 و redis connected_clients <= 160 | پنجره: steady state | منبع: D-106
 - صحت زیر بار: not applicable — اثر قابل‌سنجش این فاز همان نشانهٔ موفقیت HTTP است و در Error rate شمرده می‌شود
 
 ## 13. Dependencies
@@ -126,3 +126,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.3�
 | تاریخ | ارجاع | شرح |
 | --- | --- | --- |
 | 2026-11-08 | — | ثبت اولیه |
+| 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |

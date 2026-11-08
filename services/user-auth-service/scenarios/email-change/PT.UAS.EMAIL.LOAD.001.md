@@ -45,21 +45,21 @@
 | کاربر و access token | یکی برای هر کاربر مجازی | حساب بدون ایمیل | OTP در آماده‌سازی | بله | پیش از پنجره |
 | ایمیل | یکی در هر درخواست | یکتا در کل اجرا | مصنوعی، مطابق قاعدهٔ `auth_email` | بله | داخل تست |
 
-اگر مدل بار بیش از یک بار برای هر کاربر حلقه بزند، هر بار نشانی تازه‌ای لازم است. تعداد تکرار `DECISION_REQUIRED` است.
+هر کاربر در طول steady حلقه می‌زند و هر بار نشانی تازه و یکتا می‌فرستد. تعداد تکرار ثابت نیست و برابر تعداد تغییرهای کامل‌شدهٔ همان کاربر در پنجره است. منبع: D-106
 
 ## 9. Load Profile
 
 | فیلد | مقدار |
 | --- | --- |
-| Workload model | DECISION_REQUIRED: مدل closed یا open برای تغییر ایمیل |
-| Virtual users / concurrency | DECISION_REQUIRED: تعداد کاربر مجازی |
-| Arrival rate | DECISION_REQUIRED: نرخ ورود اگر مدل open باشد؛ اگر closed باشد و pacing جدا از Think time لازم نباشد not applicable |
-| Ramp-up | DECISION_REQUIRED: مدت و شکل رسیدن به بار هدف |
-| Steady state | DECISION_REQUIRED: مدت پنجرهٔ اندازه‌گیری |
+| Workload model | closed — هر کاربر پاسخ را می‌گیرد، Think time را صبر می‌کند، و همان کار را تکرار می‌کند. منبع: D-106 |
+| Virtual users / concurrency | ۲۰ |
+| Arrival rate | not applicable — مدل closed است و pacing جدا از Think time لازم نیست |
+| Ramp-up | ۶۰ ثانیه، خطی، از ۰ تا ۲۰ کاربر |
+| Steady state | ۵ دقیقه |
 | Ramp-down | not applicable — برگشت از بار سؤال این سناریو نیست |
-| Think time | DECISION_REQUIRED: فاصلهٔ دو تغییر یک کاربر، اگر مدل بیش از یک تغییر داشته باشد |
+| Think time | ۱ ثانیه، ثابت، بین دو تغییر یک کاربر. هر تغییر نشانی تازه دارد. خارج از Latency. منبع: D-106 |
 | Data mix | not applicable — فقط ایمیل تازه و یکتا |
-| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که اجرا را زود متوقف می‌کند |
+| Stop condition | اگر در هر بازهٔ پیوستهٔ ۶۰ ثانیه از steady state نرخ خطا، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد اجرا قطع می‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه هم اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
 ## 10. Expected Behavior
 
@@ -80,15 +80,15 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.6
 | Throughput | تعداد تغییرهای موفق در ثانیه | steady state |
 | Latency | زمان همان `email/change`، بدون Think time. p50، p95، p99، و max | steady state |
 | Error rate | تغییرهای ناموفق تقسیم بر تلاش‌ها | steady state |
-| Saturation | DECISION_REQUIRED: منبع سیگنال اشباع | steady state |
+| Saturation | نشست client backend روی PostgreSQL Primary این سرویس، هر ۱۰ ثانیه، طبق D-106 | steady state |
 
 ## 12. Success Criteria
 
-- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی تغییر ایمیل و واحد آن
-- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
-- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
-- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
-- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- Throughput: >= 5 در ثانیه | پنجره: steady state | منبع: D-106
+- Latency p95: < 1000 ms | پنجره: steady state | منبع: D-106
+- Latency p99: < 2000 ms | پنجره: steady state | منبع: D-106
+- Error rate: < 1% | پنجره: steady state | منبع: D-106
+- Saturation: primary client backends <= 16 | پنجره: steady state | منبع: D-106
 - صحت زیر بار: `email` پاسخ ۲۰۰ برابر مقدار نرمال‌شدهٔ ارسالی است. آستانهٔ عددی این شرط جدا از Error rate نیست
 
 ## 13. Dependencies
@@ -123,3 +123,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.6
 | --- | --- | --- |
 | 2026-11-08 | — | ثبت اولیه |
 | 2026-11-08 | Q.UAS.001 | هدر `Authorization: Bearer` برای تغییر ایمیل نوشته شد |
+| 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |

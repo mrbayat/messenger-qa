@@ -6,7 +6,7 @@
 
 | Prefix | Slug | نام سرویس | وضعیت | مستندات منبع | یادداشت |
 | --- | --- | --- | --- | --- | --- |
-| UAS | user-auth-service | user-auth-service | active | [`source/`](../services/user-auth-service/source/)؛ سندها `version: unversioned` | سناریوها در [`scenario-index.md`](../services/user-auth-service/scenario-index.md) نوشته شده‌اند و تا ورود عدد بار `blocked` هستند |
-| SKS | signal-keys-service | signal-keys-service | active | [`source/`](../services/signal-keys-service/source/)؛ هر دو سند نسخهٔ `2.0.0` | سناریوها در [`scenario-index.md`](../services/signal-keys-service/scenario-index.md) نوشته شده‌اند و تا ورود عدد بار `blocked` هستند |
+| UAS | user-auth-service | user-auth-service | active | [`source/`](../services/user-auth-service/source/)؛ سندها `version: unversioned` | سناریوها در [`scenario-index.md`](../services/user-auth-service/scenario-index.md) با پیش‌فرض [D-106](decisions.md) وضعیت `ready` دارند |
+| SKS | signal-keys-service | signal-keys-service | active | [`source/`](../services/signal-keys-service/source/)؛ هر دو سند نسخهٔ `2.0.0` | سناریوها در [`scenario-index.md`](../services/signal-keys-service/scenario-index.md) با پیش‌فرض [D-106](decisions.md) وضعیت `ready` دارند |
 
 وضعیت سرویس: `active` وقتی پوشه‌اش از روی قالب ساخته شده، یا `reserved` وقتی فقط پیشوند نگه داشته شده و تحلیل شروع نشده است.
