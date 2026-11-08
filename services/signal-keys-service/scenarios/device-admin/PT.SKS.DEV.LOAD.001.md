@@ -41,22 +41,22 @@
 
 | موجودیت | حجم | کاردینالیتی | مبدأ مقدار | یکتا به‌ازای کاربر مجازی | پیش‌ساخته یا داخل تست |
 | --- | --- | --- | --- | --- | --- |
-| کاربر و دستگاه‌ها | یکی برای هر کاربر مجازی | تعداد دستگاه `DECISION_REQUIRED` و حداقل یک | ثبت HTTP در آماده‌سازی | بله | پیش از پنجره |
+| کاربر و دستگاه‌ها | یکی برای هر کاربر مجازی | ۲ دستگاه. منبع: D-106 | ثبت HTTP در آماده‌سازی | بله | پیش از پنجره |
 | `x-api-key` | یک مقدار برای کل اجرا | یک کلید | خارج از مخزن | خیر | خارج از مخزن |
 
 ## 9. Load Profile
 
 | فیلد | مقدار |
 | --- | --- |
-| Workload model | DECISION_REQUIRED: مدل closed یا open برای شمارش |
-| Virtual users / concurrency | DECISION_REQUIRED: تعداد فراخوان مجازی |
-| Arrival rate | DECISION_REQUIRED: نرخ ورود اگر مدل open باشد؛ وگرنه not applicable |
-| Ramp-up | DECISION_REQUIRED: مدت و شکل رسیدن به بار هدف |
-| Steady state | DECISION_REQUIRED: مدت پنجرهٔ اندازه‌گیری |
+| Workload model | closed — هر کاربر پاسخ را می‌گیرد، Think time را صبر می‌کند، و همان کار را تکرار می‌کند. منبع: D-106 |
+| Virtual users / concurrency | ۲۰ |
+| Arrival rate | not applicable — مدل closed است و pacing جدا از Think time لازم نیست |
+| Ramp-up | ۶۰ ثانیه، خطی، از ۰ تا ۲۰ کاربر |
+| Steady state | ۵ دقیقه |
 | Ramp-down | not applicable — برگشت از بار سؤال این سناریو نیست |
-| Think time | DECISION_REQUIRED: فاصلهٔ دو شمارش یک کاربر، اگر مدل حلقه داشته باشد |
-| Data mix | DECISION_REQUIRED: تعداد دستگاه هر کاربر |
-| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که اجرا را زود متوقف می‌کند |
+| Think time | ۱ ثانیه، ثابت، بین دو کار پیاپی یک کاربر. خارج از Latency. منبع: D-106 |
+| Data mix | هر کاربر ۲ دستگاه دارد. منبع: D-106 |
+| Stop condition | اگر در هر بازهٔ پیوستهٔ ۶۰ ثانیه از steady state نرخ خطا، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد اجرا قطع می‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه هم اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
 ## 10. Expected Behavior
 
@@ -77,15 +77,15 @@ SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §15
 | Throughput | تعداد شمارش‌های موفق در ثانیه | steady state |
 | Latency | زمان همان RPC، بدون Think time و بدون انتظار شاهد. p50، p95، p99، و max | steady state |
 | Error rate | شمارش‌های ناموفق تقسیم بر تلاش‌ها | steady state |
-| Saturation | DECISION_REQUIRED: منبع سیگنال اشباع | steady state |
+| Saturation | نشست client backend روی PostgreSQL Replica این سرویس، هر ۱۰ ثانیه، طبق D-106 | steady state |
 
 ## 12. Success Criteria
 
-- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی شمارش دستگاه و واحد آن
-- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
-- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
-- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
-- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- Throughput: >= 5 در ثانیه | پنجره: steady state | منبع: D-106
+- Latency p95: < 1000 ms | پنجره: steady state | منبع: D-106
+- Latency p99: < 2000 ms | پنجره: steady state | منبع: D-106
+- Error rate: < 1% | پنجره: steady state | منبع: D-106
+- Saturation: replica client backends <= 32 | پنجره: steady state | منبع: D-106
 - صحت زیر بار: not applicable — نابرابری `count` خودش پاسخ را ناموفق می‌کند
 
 ## 13. Dependencies
@@ -115,3 +115,4 @@ SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §15
 | تاریخ | ارجاع | شرح |
 | --- | --- | --- |
 | ۲۰۲۶-۱۱-۰۸ | — | ثبت اولیه. وضعیت `blocked` تا ورود عدد بار |
+| ۲۰۲۶-۱۱-۰۸ | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |

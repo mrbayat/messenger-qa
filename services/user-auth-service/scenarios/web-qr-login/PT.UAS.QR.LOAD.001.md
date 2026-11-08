@@ -27,7 +27,7 @@
 
 ## 6. Test Flow
 
-1. آماده‌سازی، خارج از پنجره: به تعداد ورودهای وب، کاربر موبایل با `otp/send` و `otp/verify` ساخته می‌شود و access token موبایل نگه داشته می‌شود.
+1. آماده‌سازی، خارج از پنجره: ۲۱۰ کاربر موبایل با `otp/send` و `otp/verify` ساخته می‌شوند و access token موبایل نگه داشته می‌شود. سقف ۲۰ در پروفایل بار تعداد ورود وب همزمان است، نه تعداد کاربر موبایل.
 2. اجرای بار: هر کاربر وب `qr/anon-token` و سپس `qr/request` می‌زند. کاربر موبایل جفت‌شده `qr/approve` را از gateway با `Authorization: Bearer <accessToken>` می‌زند. کاربر وب `qr/complete` را با همان `pairingToken` می‌زند. Think time بین گام‌ها خارج از Latency است و کل دنباله کوتاه‌تر از TTL توکن QR می‌ماند.
 3. مشاهده: هر چهار پاسخ ۲۰۰ هستند. complete در `data` فیلدهای `id` و `phoneNumber` و `deviceId` را دارد و کوکی‌های `accessToken` و `refreshToken` را ست می‌کند.
 
@@ -46,25 +46,25 @@
 
 | موجودیت | حجم | کاردینالیتی | مبدأ مقدار | یکتا به‌ازای کاربر مجازی | پیش‌ساخته یا داخل تست |
 | --- | --- | --- | --- | --- | --- |
-| کاربر موبایل و access token | برابر تعداد ورود وب | یک approve برای هر کاربر | ورود OTP در آماده‌سازی | بله | پیش از پنجره |
+| کاربر موبایل و access token | ۲۱۰ | یک approve برای هر کاربر | ورود OTP در آماده‌سازی | بله | پیش از پنجره |
 | `pairingToken` | یکی در هر ورود وب | سرویس می‌سازد | پاسخ `qr/request` | بله، برای هر ورود وب | داخل تست |
 | کد OTP آماده‌سازی | یک مقدار | کد ثابت تیم QA | خارج از مخزن | خیر | خارج از مخزن |
 
-تعداد ورود وب `DECISION_REQUIRED` است.
+تعداد ورود وب ۲۱۰ است: ۳۰ تا در ramp خطی و ۱۸۰ تا در steady. برای هر ورود یک کاربر موبایل جدا آماده می‌شود. منبع: D-106
 
 ## 9. Load Profile
 
 | فیلد | مقدار |
 | --- | --- |
-| Workload model | DECISION_REQUIRED: مدل closed یا open برای ورود وب کامل |
-| Virtual users / concurrency | DECISION_REQUIRED: تعداد ورود وب همزمان |
-| Arrival rate | DECISION_REQUIRED: نرخ ورود اگر مدل open باشد؛ اگر closed باشد و pacing جدا از Think time لازم نباشد not applicable |
-| Ramp-up | DECISION_REQUIRED: مدت و شکل رسیدن به بار هدف |
-| Steady state | DECISION_REQUIRED: مدت پنجرهٔ اندازه‌گیری |
+| Workload model | open — هر ورود یک کار یک‌باره است و تکرار نمی‌شود. نرخ ورود از زمان پاسخ جداست. منبع: D-106 |
+| Virtual users / concurrency | سقف ۲۰ کار همزمان ناتمام |
+| Arrival rate | ۱ کار در ثانیه در steady state |
+| Ramp-up | ۶۰ ثانیه، خطی، از ۰ تا ۱ کار در ثانیه |
+| Steady state | ۳ دقیقه روی نرخ ۱ کار در ثانیه |
 | Ramp-down | not applicable — برگشت از بار سؤال این سناریو نیست |
-| Think time | DECISION_REQUIRED: فاصلهٔ گام‌های یک ورود، خارج از Latency، و چنان که کل دنباله داخل TTL توکن QR بماند |
+| Think time | ۱ ثانیه، ثابت، بین گام‌های یک ورود. سه فاصله روی هم ۳ ثانیه است و از TTL برابر ۲۰۰ ثانیه کوتاه‌تر است. خارج از Latency. منبع: D-106 |
 | Data mix | not applicable — یک کلاس ورود وب |
-| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که اجرا را زود متوقف می‌کند |
+| Stop condition | اگر در هر بازهٔ پیوستهٔ ۶۰ ثانیه از steady state نرخ خطا، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد اجرا قطع می‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه هم اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
 TTL توکن QR در develop برابر ۲۰۰ ثانیه است. SOURCE: config.develop.yaml | version: unversioned | auth.qr_expire_seconds. سقف دستگاه ثانویه در develop برابر ۲ است و این سناریو با یک approve برای هر کاربر موبایل آن شاخه را هدف نمی‌گیرد. SOURCE: config.develop.yaml | version: unversioned | auth.qr_max_secondary_devices
 
@@ -87,15 +87,15 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.7�
 | Throughput | تعداد ورودهای وب کامل موفق در ثانیه | steady state |
 | Latency | زمان از آغاز `qr/anon-token` تا پاسخ `qr/complete`، بدون Think time بین گام‌ها. p50، p95، p99، و max | steady state |
 | Error rate | ورودهای وب ناموفق تقسیم بر ورودهای شروع‌شده | steady state |
-| Saturation | DECISION_REQUIRED: منبع سیگنال اشباع | steady state |
+| Saturation | نشست client backend روی PostgreSQL Primary و connected_clients روی Redis این سرویس، هر ۱۰ ثانیه، طبق D-106 | steady state |
 
 ## 12. Success Criteria
 
-- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی ورود وب و واحد آن
-- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
-- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
-- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
-- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- Throughput: >= 0.8 در ثانیه | پنجره: steady state | منبع: D-106
+- Latency p95: < 2000 ms | پنجره: steady state | منبع: D-106
+- Latency p99: < 4000 ms | پنجره: steady state | منبع: D-106
+- Error rate: < 1% | پنجره: steady state | منبع: D-106
+- Saturation: primary client backends <= 16 و redis connected_clients <= 160 | پنجره: steady state | منبع: D-106
 - صحت زیر بار: not applicable — اثر قابل‌سنجش این فاز همان نشانهٔ موفقیت HTTP است و در Error rate شمرده می‌شود
 
 ## 13. Dependencies
@@ -131,3 +131,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 | --- | --- | --- |
 | 2026-11-08 | — | ثبت اولیه |
 | 2026-11-08 | Q.UAS.001 | هدر Bearer برای approve و نام کوکی‌های complete نوشته شد |
+| 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |

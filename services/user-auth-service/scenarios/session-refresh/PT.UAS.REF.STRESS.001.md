@@ -44,21 +44,21 @@ SOURCE: config.develop.yaml | version: unversioned | auth.refresh_policy و auth
 | --- | --- | --- | --- | --- | --- |
 | refresh یک نشست | یکی در هر موج | بین ارائه‌های همان موج مشترک است | OTP در آماده‌سازی | خیر، داخل موج | پیش از هر موج |
 
-تعداد موج و عرض همزمانی هر موج `DECISION_REQUIRED` است.
+هر موج ۱۰ ارائهٔ همزمان دارد و پنجره ۲۰ موج است. منبع: D-106
 
 ## 9. Load Profile
 
 | فیلد | مقدار |
 | --- | --- |
-| Workload model | DECISION_REQUIRED: مدل رسیدن ارائه‌های یک موج؛ سند فقط همزمانی روی یک `jti` را گفته، نه open یا closed بودن ورود |
-| Virtual users / concurrency | DECISION_REQUIRED: تعداد ارائهٔ همزمان در یک موج |
-| Arrival rate | DECISION_REQUIRED: اگر موج با نرخ ساخته می‌شود نرخ آن؛ اگر فقط یک موج همزمان است not applicable |
-| Ramp-up | DECISION_REQUIRED: شکل همزمان شدن ارائه‌های یک موج |
-| Steady state | DECISION_REQUIRED: تعداد موج‌هایی که پنجرهٔ اندازه‌گیری را می‌سازند و فاصله‌شان |
+| Workload model | موج همزمان — درخواست‌های یک موج با هم شروع می‌شوند. این مدل closed یا open نیست. منبع: D-106 |
+| Virtual users / concurrency | ۱۰ همزمان در هر موج |
+| Arrival rate | not applicable — موج با نرخ ساخته نمی‌شود و درخواست‌های همان موج همزمان‌اند |
+| Ramp-up | بدون پله. هر ۱۰ درخواست یک موج در یک لحظه شروع می‌شوند |
+| Steady state | ۲۰ موج. موج بعدی ۲ ثانیه پس از تمام شدن موج قبل شروع می‌شود |
 | Ramp-down | not applicable — سؤال این سناریو بعد از خالی شدن قفل، رفتار برگشت بار سرویس نیست |
 | Think time | not applicable — داخل یک موج ارائهٔ عمدی فاصله‌دار نیست؛ فاصلهٔ بین موج‌ها خارج از Latency یک ارائه است |
 | Data mix | not applicable — فقط Mobile و فقط یک توکن در هر موج |
-| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که موج‌های بعدی را متوقف می‌کند |
+| Stop condition | اگر نرخ خطای یک موج، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد موج بعدی شروع نمی‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
 ## 10. Expected Behavior
 
@@ -79,15 +79,15 @@ SOURCE: Refresh Token — نحوه اجرا | version: unversioned | §11؛ SOUR
 | Throughput | تعداد ارائه‌های موفق در ثانیه | steady state |
 | Latency | زمان یک ارائه، شامل انتظار پشت قفل، بدون فاصلهٔ بین موج‌ها. p50، p95، p99، و max | steady state |
 | Error rate | ارائه‌های ناموفق تقسیم بر ارائه‌های موج‌های اندازه‌گیری | steady state |
-| Saturation | DECISION_REQUIRED: منبع سیگنال صف قفل یا اشباع اتصال | steady state |
+| Saturation | در هر موج شمار نشست با wait_event_type برابر Lock روی Primary، و هر ۱۰ ثانیه شمار client backend روی Primary، طبق D-106 | steady state |
 
 ## 12. Success Criteria
 
-- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی ارائهٔ همزمان و واحد آن
-- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
-- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
-- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
-- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- Throughput: >= 1 در ثانیه | پنجره: steady state | منبع: D-106
+- Latency p95: < 2000 ms | پنجره: steady state | منبع: D-106
+- Latency p99: < 4000 ms | پنجره: steady state | منبع: D-106
+- Error rate: < 1% | پنجره: steady state | منبع: D-106
+- Saturation: lock waiters <= 10 و primary client backends <= 16 | پنجره: steady state | منبع: D-106
 - صحت زیر بار: در هر موج همهٔ پاسخ‌های ۲۰۰ یک `refreshToken` مشترک دارند. آستانهٔ عددی این شرط جدا از Error rate نیست
 
 ## 13. Dependencies
@@ -111,7 +111,7 @@ SOURCE: Refresh Token — نحوه اجرا | version: unversioned | §11
 
 ## 15. Implementation Notes
 
-- عرض موج تا تصمیم بار عدد ندارد. پلهٔ ظرفیت ساخته نشده، چون سؤال این فاز پیدا کردن سقف سرویس نیست؛ سؤال، رفتار سندشدهٔ قفل یک `jti` است.
+- عرض موج از D-106 برابر ۱۰ است. پلهٔ ظرفیت ساخته نشده، چون سؤال این فاز پیدا کردن سقف سرویس نیست؛ سؤال، رفتار سندشدهٔ قفل یک `jti` است.
 - مقایسهٔ توکن فقط بین پاسخ‌های همان موج است.
 - Think time داخل موج موضوع تست نیست.
 - اسکریپت هنوز ساخته نشده است. `D-101` باز است.
@@ -121,3 +121,4 @@ SOURCE: Refresh Token — نحوه اجرا | version: unversioned | §11
 | تاریخ | ارجاع | شرح |
 | --- | --- | --- |
 | 2026-11-08 | — | ثبت اولیه |
+| 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |

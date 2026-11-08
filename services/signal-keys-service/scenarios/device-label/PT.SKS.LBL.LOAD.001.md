@@ -42,21 +42,21 @@
 | دستگاه موبایل | یکی برای هر کاربر مجازی | ثبت‌شده زیر همان کاربر | آماده‌سازی | بله | پیش از پنجره |
 | `displayName` | یکی در هر درخواست | ۱ تا ۴۰ نویسهٔ یونیکد، غیرخالی | مصنوعی | بله | داخل تست |
 
-اگر مدل بیش از یک بار برای هر دستگاه حلقه بزند، هر بار برچسب تازه‌ای فرستاده می‌شود. تعداد تکرار `DECISION_REQUIRED` است.
+هر دستگاه در طول steady حلقه می‌زند و هر بار برچسب تازه می‌فرستد. تعداد تکرار ثابت نیست و برابر تعداد برچسب‌های کامل‌شدهٔ همان دستگاه در پنجره است. منبع: D-106
 
 ## 9. Load Profile
 
 | فیلد | مقدار |
 | --- | --- |
-| Workload model | DECISION_REQUIRED: مدل closed یا open برای برچسب |
-| Virtual users / concurrency | DECISION_REQUIRED: تعداد کاربر مجازی |
-| Arrival rate | DECISION_REQUIRED: نرخ ورود اگر مدل open باشد؛ وگرنه not applicable |
-| Ramp-up | DECISION_REQUIRED: مدت و شکل رسیدن به بار هدف |
-| Steady state | DECISION_REQUIRED: مدت پنجرهٔ اندازه‌گیری |
+| Workload model | closed — هر کاربر پاسخ را می‌گیرد، Think time را صبر می‌کند، و همان کار را تکرار می‌کند. منبع: D-106 |
+| Virtual users / concurrency | ۲۰ |
+| Arrival rate | not applicable — مدل closed است و pacing جدا از Think time لازم نیست |
+| Ramp-up | ۶۰ ثانیه، خطی، از ۰ تا ۲۰ کاربر |
+| Steady state | ۵ دقیقه |
 | Ramp-down | not applicable — برگشت از بار سؤال این سناریو نیست |
-| Think time | DECISION_REQUIRED: فاصلهٔ دو برچسب یک دستگاه، اگر مدل حلقه داشته باشد |
+| Think time | ۱ ثانیه، ثابت، بین دو برچسب یک دستگاه. هر برچسب تازه است. خارج از Latency. منبع: D-106 |
 | Data mix | not applicable — فقط موبایل و برچسب غیرخالی |
-| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که اجرا را زود متوقف می‌کند |
+| Stop condition | اگر در هر بازهٔ پیوستهٔ ۶۰ ثانیه از steady state نرخ خطا، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد اجرا قطع می‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه هم اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
 ## 10. Expected Behavior
 
@@ -77,15 +77,15 @@ SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §13.1
 | Throughput | تعداد برچسب‌های موفق در ثانیه | steady state |
 | Latency | زمان همان PUT، بدون Think time. p50، p95، p99، و max | steady state |
 | Error rate | برچسب‌های ناموفق تقسیم بر تلاش‌ها | steady state |
-| Saturation | DECISION_REQUIRED: منبع سیگنال اشباع | steady state |
+| Saturation | نشست client backend روی PostgreSQL Primary و connected_clients روی Redis این سرویس، هر ۱۰ ثانیه، طبق D-106 | steady state |
 
 ## 12. Success Criteria
 
-- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی برچسب و واحد آن
-- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
-- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
-- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
-- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- Throughput: >= 5 در ثانیه | پنجره: steady state | منبع: D-106
+- Latency p95: < 1000 ms | پنجره: steady state | منبع: D-106
+- Latency p99: < 2000 ms | پنجره: steady state | منبع: D-106
+- Error rate: < 1% | پنجره: steady state | منبع: D-106
+- Saturation: primary client backends <= 16 و redis connected_clients <= 40 | پنجره: steady state | منبع: D-106
 - صحت زیر بار: not applicable — نابرابری فیلدها خودش پاسخ را ناموفق می‌کند
 
 ## 13. Dependencies
@@ -114,3 +114,4 @@ SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §13.1
 | تاریخ | ارجاع | شرح |
 | --- | --- | --- |
 | ۲۰۲۶-۱۱-۰۸ | — | ثبت اولیه. وضعیت `blocked` تا ورود عدد بار |
+| ۲۰۲۶-۱۱-۰۸ | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |

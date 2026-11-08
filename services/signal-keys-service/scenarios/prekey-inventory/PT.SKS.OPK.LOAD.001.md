@@ -14,7 +14,7 @@
 
 ## 4. Description
 
-واحد کار یک `POST /keys/prekeys` برای دستگاه خود کاربر است. دستگاه از قبل ثبت شده است. شناسهٔ کلیدها در کل عمر همان دستگاه تازه‌اند. تعداد عضو هر دسته داخل ۱ تا ۱۰۰ است و هنوز عدد ندارد. هر کاربر مجازی فقط دستگاه خودش را شارژ می‌کند.
+واحد کار یک `POST /keys/prekeys` برای دستگاه خود کاربر است. دستگاه از قبل ثبت شده است. شناسهٔ کلیدها در کل عمر همان دستگاه تازه‌اند. هر دسته ۱۰ کلید دارد، داخل ۱ تا ۱۰۰. منبع: D-106. هر کاربر مجازی فقط دستگاه خودش را شارژ می‌کند.
 
 ## 5. Preconditions
 
@@ -40,21 +40,21 @@
 | موجودیت | حجم | کاردینالیتی | مبدأ مقدار | یکتا به‌ازای کاربر مجازی | پیش‌ساخته یا داخل تست |
 | --- | --- | --- | --- | --- | --- |
 | دستگاه | یکی برای هر کاربر مجازی | ثبت‌شده | آماده‌سازی | بله | پیش از پنجره |
-| کلید یک‌بارمصرف | `DECISION_REQUIRED` تا در بازهٔ ۱ تا ۱۰۰ | شناسه داخل ۱ تا ۲۱۴۷۴۸۳۶۴۷ و تازه برای همان دستگاه | مصنوعی، کلید عمومی ۳۳ بایت | بله | داخل تست |
+| کلید یک‌بارمصرف | ۱۰ در هر دسته، داخل بازهٔ ۱ تا ۱۰۰. منبع: D-106 | شناسه داخل ۱ تا ۲۱۴۷۴۸۳۶۴۷ و تازه برای همان دستگاه | مصنوعی، کلید عمومی ۳۳ بایت | بله | داخل تست |
 
 ## 9. Load Profile
 
 | فیلد | مقدار |
 | --- | --- |
-| Workload model | DECISION_REQUIRED: مدل closed یا open برای شارژ |
-| Virtual users / concurrency | DECISION_REQUIRED: تعداد کاربر مجازی |
-| Arrival rate | DECISION_REQUIRED: نرخ ورود اگر مدل open باشد؛ وگرنه not applicable |
-| Ramp-up | DECISION_REQUIRED: مدت و شکل رسیدن به بار هدف |
-| Steady state | DECISION_REQUIRED: مدت پنجرهٔ اندازه‌گیری |
+| Workload model | closed — هر کاربر پاسخ را می‌گیرد، Think time را صبر می‌کند، و همان کار را تکرار می‌کند. منبع: D-106 |
+| Virtual users / concurrency | ۲۰ |
+| Arrival rate | not applicable — مدل closed است و pacing جدا از Think time لازم نیست |
+| Ramp-up | ۶۰ ثانیه، خطی، از ۰ تا ۲۰ کاربر |
+| Steady state | ۵ دقیقه |
 | Ramp-down | not applicable — برگشت از بار سؤال این سناریو نیست |
-| Think time | DECISION_REQUIRED: فاصلهٔ دو شارژ یک دستگاه، اگر مدل بیش از یک دسته داشته باشد |
-| Data mix | DECISION_REQUIRED: تعداد کلید هر دسته داخل ۱ تا ۱۰۰ |
-| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که اجرا را زود متوقف می‌کند |
+| Think time | ۱ ثانیه، ثابت، بین دو شارژ یک دستگاه. هر شارژ شناسهٔ تازه دارد. خارج از Latency. منبع: D-106 |
+| Data mix | هر دسته ۱۰ کلید دارد، داخل بازهٔ ۱ تا ۱۰۰. منبع: D-106 |
+| Stop condition | اگر در هر بازهٔ پیوستهٔ ۶۰ ثانیه از steady state نرخ خطا، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد اجرا قطع می‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه هم اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
 ## 10. Expected Behavior
 
@@ -75,15 +75,15 @@ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §11؛ SOURCE: Sign
 | Throughput | تعداد شارژهای موفق در ثانیه | steady state |
 | Latency | زمان همان POST، بدون Think time. p50، p95، p99، و max | steady state |
 | Error rate | شارژهای ناموفق تقسیم بر تلاش‌ها | steady state |
-| Saturation | DECISION_REQUIRED: منبع سیگنال اشباع | steady state |
+| Saturation | نشست client backend روی PostgreSQL Primary این سرویس، هر ۱۰ ثانیه، طبق D-106 | steady state |
 
 ## 12. Success Criteria
 
-- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی شارژ و واحد آن
-- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
-- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
-- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
-- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- Throughput: >= 5 در ثانیه | پنجره: steady state | منبع: D-106
+- Latency p95: < 1000 ms | پنجره: steady state | منبع: D-106
+- Latency p99: < 2000 ms | پنجره: steady state | منبع: D-106
+- Error rate: < 1% | پنجره: steady state | منبع: D-106
+- Saturation: primary client backends <= 16 | پنجره: steady state | منبع: D-106
 - صحت زیر بار: not applicable — اثر قابل‌سنجش همین نشانهٔ HTTP است
 
 ## 13. Dependencies
@@ -115,3 +115,4 @@ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §11
 | --- | --- | --- |
 | ۲۰۲۶-۱۱-۰۸ | — | ثبت اولیه. وضعیت `blocked` تا ورود عدد بار |
 | ۲۰۲۶-۱۱-۰۸ | RSK.SKS.015 | ارجاع برخورد شناسهٔ تکراری به `PT.SKS.OPK.STRESS.001` |
+| ۲۰۲۶-۱۱-۰۸ | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |

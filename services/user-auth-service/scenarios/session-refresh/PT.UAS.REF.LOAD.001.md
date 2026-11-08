@@ -48,21 +48,21 @@ SOURCE: config.develop.yaml | version: unversioned | auth.refresh_policy
 | نشست Mobile | سهم Mobile از کاربرها | یک زنجیره برای هر کاربر | OTP در آماده‌سازی | بله | پیش از پنجره، سپس جانشین داخل تست |
 | نشست Web | سهم Web از کاربرها | یک زنجیره برای هر کاربر | QR در آماده‌سازی | بله | پیش از پنجره، سپس جانشین داخل تست |
 
-سهم دو کلاس `DECISION_REQUIRED` است.
+سهم دو کلاس برابر است: ۱۰ نشست Mobile و ۱۰ نشست Web. منبع: D-106
 
 ## 9. Load Profile
 
 | فیلد | مقدار |
 | --- | --- |
-| Workload model | DECISION_REQUIRED: مدل closed یا open برای چرخش |
-| Virtual users / concurrency | DECISION_REQUIRED: تعداد نشست مستقل |
-| Arrival rate | DECISION_REQUIRED: نرخ ورود اگر مدل open باشد؛ اگر closed باشد و pacing جدا از Think time لازم نباشد not applicable |
-| Ramp-up | DECISION_REQUIRED: مدت و شکل رسیدن به بار هدف |
-| Steady state | DECISION_REQUIRED: مدت پنجرهٔ اندازه‌گیری |
+| Workload model | closed — هر کاربر پاسخ را می‌گیرد، Think time را صبر می‌کند، و همان کار را تکرار می‌کند. منبع: D-106 |
+| Virtual users / concurrency | ۲۰ |
+| Arrival rate | not applicable — مدل closed است و pacing جدا از Think time لازم نیست |
+| Ramp-up | ۶۰ ثانیه، خطی، از ۰ تا ۲۰ کاربر |
+| Steady state | ۵ دقیقه |
 | Ramp-down | not applicable — برگشت از بار سؤال این سناریو نیست |
-| Think time | DECISION_REQUIRED: فاصلهٔ دو چرخش یک نشست |
-| Data mix | DECISION_REQUIRED: سهم کلاس Mobile در برابر Web |
-| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که اجرا را زود متوقف می‌کند |
+| Think time | ۱ ثانیه، ثابت، بین دو کار پیاپی یک کاربر. خارج از Latency. منبع: D-106 |
+| Data mix | ۵۰٪ Mobile و ۵۰٪ Web، یعنی ۱۰ نشست از هر کلاس. منبع: D-106 |
+| Stop condition | اگر در هر بازهٔ پیوستهٔ ۶۰ ثانیه از steady state نرخ خطا، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد اجرا قطع می‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه هم اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
 ## 10. Expected Behavior
 
@@ -83,15 +83,15 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.13
 | Throughput | تعداد چرخش‌های موفق در ثانیه، از هر دو کلاس | steady state |
 | Latency | زمان همان درخواست، بدون Think time. p50، p95، p99، و max | steady state |
 | Error rate | چرخش‌های ناموفق تقسیم بر چرخش‌های تلاش‌شده | steady state |
-| Saturation | DECISION_REQUIRED: منبع سیگنال اشباع | steady state |
+| Saturation | نشست client backend روی PostgreSQL Primary این سرویس، هر ۱۰ ثانیه، طبق D-106 | steady state |
 
 ## 12. Success Criteria
 
-- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی چرخش و واحد آن
-- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
-- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
-- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
-- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- Throughput: >= 5 در ثانیه | پنجره: steady state | منبع: D-106
+- Latency p95: < 1000 ms | پنجره: steady state | منبع: D-106
+- Latency p99: < 2000 ms | پنجره: steady state | منبع: D-106
+- Error rate: < 1% | پنجره: steady state | منبع: D-106
+- Saturation: primary client backends <= 16 | پنجره: steady state | منبع: D-106
 - صحت زیر بار: not applicable — اثر قابل‌سنجش این فاز همان نشانهٔ موفقیت HTTP است و در Error rate شمرده می‌شود
 
 ## 13. Dependencies
@@ -127,3 +127,4 @@ SOURCE: Refresh Token — نحوه اجرا | version: unversioned | §4 و §5
 | 2026-11-08 | — | ثبت اولیه |
 | 2026-11-08 | Q.UAS.001 | نام کوکی‌های پاسخ وب `accessToken` و `refreshToken` نوشته شد |
 | 2026-11-08 | PT.UAS.REF.LOAD.002 | مرز این سناریو با تکرار داخل grace روشن شد |
+| 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |

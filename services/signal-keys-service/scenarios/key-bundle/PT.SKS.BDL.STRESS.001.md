@@ -39,22 +39,22 @@
 
 | موجودیت | حجم | کاردینالیتی | مبدأ مقدار | یکتا به‌ازای کاربر مجازی | پیش‌ساخته یا داخل تست |
 | --- | --- | --- | --- | --- | --- |
-| دستگاه هدف | یکی در هر موج | موجودی اول موج `DECISION_REQUIRED` داخل ظرفیت ثبت و شارژ | آماده‌سازی | خیر — کل موج یک دستگاه را می‌زند | پیش از هر موج |
+| دستگاه هدف | یکی در هر موج | ۲۰ کلید استفاده‌نشده در شروع موج. منبع: D-106 | آماده‌سازی | خیر — کل موج یک دستگاه را می‌زند | پیش از هر موج |
 | فراخوان | برابر عرض موج | نشست gateway | آماده‌سازی | بله | پیش از پنجره |
 
 ## 9. Load Profile
 
 | فیلد | مقدار |
 | --- | --- |
-| Workload model | DECISION_REQUIRED: مدل رسیدن درخواست‌های یک موج |
-| Virtual users / concurrency | DECISION_REQUIRED: تعداد درخواست همزمان در یک موج |
-| Arrival rate | DECISION_REQUIRED: اگر موج با نرخ ساخته می‌شود نرخ آن؛ اگر موج فقط همزمان است not applicable |
-| Ramp-up | DECISION_REQUIRED: شکل همزمان شدن درخواست‌های یک موج |
-| Steady state | DECISION_REQUIRED: تعداد موج‌ها و فاصله‌شان |
+| Workload model | موج همزمان — درخواست‌های یک موج با هم شروع می‌شوند. این مدل closed یا open نیست. منبع: D-106 |
+| Virtual users / concurrency | ۱۰ همزمان در هر موج |
+| Arrival rate | not applicable — موج با نرخ ساخته نمی‌شود و درخواست‌های همان موج همزمان‌اند |
+| Ramp-up | بدون پله. هر ۱۰ درخواست یک موج در یک لحظه شروع می‌شوند |
+| Steady state | ۲۰ موج. موج بعدی ۲ ثانیه پس از تمام شدن موج قبل شروع می‌شود |
 | Ramp-down | not applicable — سؤال این سناریو برگشت بار سرویس بعد از موج نیست |
 | Think time | not applicable — داخل موج فاصلهٔ عمدی نیست |
 | Data mix | not applicable — هر موج فقط یک دستگاه |
-| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که موج‌های بعدی را متوقف می‌کند |
+| Stop condition | اگر نرخ خطای یک موج، با تعریف ناموفق همین سناریو، به ۱۰٪ برسد موج بعدی شروع نمی‌شود. رسیدن شمار درخواست HTTP و gRPC به ۵۰۰ در هر یک ثانیه اجرا را قطع می‌کند و نتیجه را ناموفق می‌کند. منبع: D-106 |
 
 ## 10. Expected Behavior
 
@@ -75,15 +75,15 @@ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §12 و §21.2؛ SO
 | Throughput | تعداد پاسخ‌های موفق در ثانیه | steady state |
 | Latency | زمان یک GET، شامل اثر همزمانی روی همان دستگاه، بدون فاصلهٔ بین موج‌ها. p50، p95، p99، و max | steady state |
 | Error rate | درخواست‌های ناموفق تقسیم بر درخواست‌های موج‌های اندازه‌گیری | steady state |
-| Saturation | DECISION_REQUIRED: منبع سیگنال اشباع اتصال یا pool | steady state |
+| Saturation | نشست client backend روی PostgreSQL Primary این سرویس، هر ۱۰ ثانیه، طبق D-106 | steady state |
 
 ## 12. Success Criteria
 
-- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی موج و واحد آن
-- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
-- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
-- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
-- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- Throughput: >= 1 در ثانیه | پنجره: steady state | منبع: D-106
+- Latency p95: < 2000 ms | پنجره: steady state | منبع: D-106
+- Latency p99: < 4000 ms | پنجره: steady state | منبع: D-106
+- Error rate: < 1% | پنجره: steady state | منبع: D-106
+- Saturation: primary client backends <= 16 | پنجره: steady state | منبع: D-106
 - صحت زیر بار: شناسه‌های تحویل‌شدهٔ یک دستگاه یکتا هستند. تعداد پاسخ‌های دارای کلید از موجودی اول همان موج بیشتر نیست
 
 ## 13. Dependencies
@@ -112,3 +112,4 @@ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §12 و §21.2؛ SO
 | تاریخ | ارجاع | شرح |
 | --- | --- | --- |
 | ۲۰۲۶-۱۱-۰۸ | — | ثبت اولیه. وضعیت `blocked` تا ورود عدد بار |
+| ۲۰۲۶-۱۱-۰۸ | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |

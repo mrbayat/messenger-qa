@@ -6,7 +6,7 @@
 
 SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §3؛ SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §6
 
-عدد بار و آستانه سؤال باز نیستند. در سند محصول نیستند و در پروفایل هر سناریو `DECISION_REQUIRED` مانده‌اند.
+عدد بار و آستانه سؤال باز نیستند. پیش‌فرض فاز ۱ در [D-106](../../docs/decisions.md) است و SLO محصول نیست.
 
 | ID | موضوع | شکاف یا تناقض | اثری که بر طراحی می‌گذارد | وضعیت |
 | --- | --- | --- | --- | --- |
