@@ -25,6 +25,7 @@
 | [PT.UAS.QR.LOAD.001](scenarios/web-qr-login/PT.UAS.QR.LOAD.001.md) | پایداری تکمیل ورود وب | QR | LOAD | P0 | blocked | DECISION_REQUIRED |
 | [PT.UAS.QR.LOAD.002](scenarios/web-qr-login/PT.UAS.QR.LOAD.002.md) | نظرسنجی وضعیت QR | QR | LOAD | P1 | blocked | DECISION_REQUIRED |
 | [PT.UAS.REF.LOAD.001](scenarios/session-refresh/PT.UAS.REF.LOAD.001.md) | پایداری چرخش نشست‌های مستقل | REF | LOAD | P0 | blocked | DECISION_REQUIRED |
+| [PT.UAS.REF.LOAD.002](scenarios/session-refresh/PT.UAS.REF.LOAD.002.md) | تکرار refresh داخل پنجرهٔ grace | REF | LOAD | P1 | blocked | DECISION_REQUIRED |
 | [PT.UAS.REF.SOAK.001](scenarios/session-refresh/PT.UAS.REF.SOAK.001.md) | چرخش طولانی و انباشت نشست | REF | SOAK | P1 | blocked | DECISION_REQUIRED |
 | [PT.UAS.REF.STRESS.001](scenarios/session-refresh/PT.UAS.REF.STRESS.001.md) | ارائهٔ همزمان یک refresh | REF | STRESS | P1 | blocked | DECISION_REQUIRED |
 | [PT.UAS.EMAIL.LOAD.001](scenarios/email-change/PT.UAS.EMAIL.LOAD.001.md) | پایداری تغییر ایمیل | EMAIL | LOAD | P2 | blocked | DECISION_REQUIRED |
