@@ -22,9 +22,10 @@
 - PostgreSQL Primary و Redis پاسخ می‌دهند.
 - هر موج یک نشست Mobile دارد که refresh آن هنوز چرخانده نشده است.
 - سیاست `family` و پنجرهٔ grace در develop برابر ۶۰۴۸۰۰ ثانیه است. موج داخل همین پنجره می‌ماند.
+- کلید `AUTH_REFRESH_SUCCESSOR_ENC_KEY` در طول موج‌ها عوض نمی‌شود. بازندهٔ قفل ممکن است جانشین مهرشده را باز کند و runbook می‌گوید کلید قبلی این مهر را باز نمی‌کند.
 - آستانهٔ سوءاستفاده در develop برابر ۳ است و این سناریو آن مسیر را قدم‌به‌قدم اجرا نمی‌کند.
 
-SOURCE: config.develop.yaml | version: unversioned | auth.refresh_policy و auth.refresh_grace_seconds و auth.refresh_family_abuse_threshold
+SOURCE: config.develop.yaml | version: unversioned | auth.refresh_policy و auth.refresh_grace_seconds و auth.refresh_family_abuse_threshold؛ SOURCE: Refresh token runbook | version: unversioned | §2
 
 ## 6. Test Flow
 
@@ -122,3 +123,4 @@ SOURCE: Refresh Token — نحوه اجرا | version: unversioned | §11
 | --- | --- | --- |
 | 2026-11-08 | — | ثبت اولیه |
 | 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |
+| 2026-11-08 | Q.UAS.004 | قید ثبات کلید مهر جانشین از runbook اضافه شد. شکل بار عوض نشد |

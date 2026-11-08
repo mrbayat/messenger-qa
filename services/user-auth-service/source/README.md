@@ -8,6 +8,7 @@
 | [`REST_API.md`](REST_API.md) | User Auth Service — REST API Reference | version: unversioned |
 | [`KAFKA_TOPICS.md`](KAFKA_TOPICS.md) | Kafka topics — user-auth-service | version: unversioned |
 | [`REFRESH_TOKEN.md`](REFRESH_TOKEN.md) | Refresh Token — نحوه اجرا | version: unversioned |
+| [`REFRESH_TOKEN_RUNBOOK.md`](REFRESH_TOKEN_RUNBOOK.md) | Refresh token runbook | version: unversioned |
 | [`config.develop.yaml`](config.develop.yaml) | config.develop.yaml | version: unversioned |
 
-ارجاع بین سندهای Markdown با همین پوشه معتبر است. `REFRESH_TOKEN.md` به `FLOWS.md` و `REFRESH_TOKEN_RUNBOOK.md` هم ارجاع می‌دهد. آن دو فایل تحویل نشده‌اند.
+ارجاع بین سندهای Markdown با همین پوشه معتبر است. `REFRESH_TOKEN.md` به `FLOWS.md` هم ارجاع می‌دهد. آن فایل هنوز تحویل نشده است.

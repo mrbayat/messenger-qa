@@ -10,6 +10,10 @@
 
 اجرای واقعی هنوز به تصمیم‌های باز `D-101`، `D-102`، `D-104` و `D-105` وابسته است. `D-103` جایگزین کردن همین آستانه‌ها با SLO محصول را باز نگه می‌دارد.
 
+بخش ۷ [`REFRESH_TOKEN_RUNBOOK.md`](source/REFRESH_TOKEN_RUNBOOK.md) یک اندازه روی Docker محلی است، با فراخوانی مستقیم use case، نه HTTP از gateway. خودش می‌گوید p99 محیط واقعی با دیسک و CPU جابه‌جا می‌شود. فرمول نرخ پایدارش عمر access را ۳۰ دقیقه گرفته است. در `config.develop.yaml` این عمر برای وب ۶ ساعت و برای موبایل ۱۲ ساعت است. این بخش آستانهٔ سناریوها را عوض نمی‌کند.
+
+SOURCE: Refresh token runbook | version: unversioned | §7؛ SOURCE: config.develop.yaml | version: unversioned | auth.jwt
+
 ## سناریوهایی که نوشته نشده‌اند
 
 ### خروج یک دستگاه و خروج وب
@@ -36,7 +40,7 @@ SOURCE: Kafka topics — user-auth-service | version: unversioned | §5 و §6
 
 شناسهٔ مرتبط: `Q.UAS.004`.
 
-`REFRESH_TOKEN.md` به `FLOWS.md` و `REFRESH_TOKEN_RUNBOOK.md` ارجاع می‌دهد و آن دو فایل در `source/` نیستند. سناریوی فعلی به آن‌ها تکیه نمی‌کند. فقط اگر متن‌شان رفتار بار، ترتیب کلاینت، یا چرخش کلید را عوض کند سناریوی تازه یا اصلاح سناریوی موجود لازم می‌شود.
+`REFRESH_TOKEN_RUNBOOK.md` در `source/` است. متنش ترتیب فراخوانی کلاینت را ندارد. چرخش کلید `AUTH_REFRESH_SUCCESSOR_ENC_KEY` را تک‌مقداری می‌داند و می‌گوید نقشهٔ چندکلیدی هنوز وصل نیست. این کار استقرار است، نه بار کلاینت، و سناریوی جدا نگرفت. `FLOWS.md`، جریان C، هنوز در `source/` نیست. اگر برسد و ترتیب کلاینت را چیزی بگوید که در `REFRESH_TOKEN.md` نیست، سناریوی refresh همان‌وقت بازبینی می‌شود.
 
 ## اسکریپت
 

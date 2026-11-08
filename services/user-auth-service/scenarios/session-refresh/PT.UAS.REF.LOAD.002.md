@@ -23,10 +23,11 @@
 - PostgreSQL Primary و Redis پاسخ می‌دهند.
 - برای هر کاربر، یک نشست Mobile خارج از پنجره ساخته شده و یک‌بار با موفقیت چرخیده است. refresh ارسالی در پنجره همان توکن ارائه‌شده به آن چرخش است، نه جانشین.
 - چرخش آماده‌سازی تازه است و داخل پنجرهٔ grace می‌ماند. در develop این پنجره ۶۰۴۸۰۰ ثانیه است.
+- کلید `AUTH_REFRESH_SUCCESSOR_ENC_KEY` از چرخش آماده‌سازی تا پایان پنجره عوض نمی‌شود. runbook این کلید را تک‌مقداری می‌داند: ردیف مهرشده با کلید قبلی باز نمی‌شود و اگر Redis هم نگاشت را نداشته باشد پاسخ stale است.
 - سیاست `family` روشن است. این سناریو توکن کهنهٔ بیرون از grace و آستانهٔ سوءاستفاده را هدف نمی‌گیرد.
 - توکن‌ها با سناریوهای دیگر refresh مشترک نیستند.
 
-SOURCE: config.develop.yaml | version: unversioned | auth.refresh_grace_seconds و auth.refresh_policy
+SOURCE: config.develop.yaml | version: unversioned | auth.refresh_grace_seconds و auth.refresh_policy؛ SOURCE: Refresh token runbook | version: unversioned | §2
 
 ## 6. Test Flow
 
@@ -125,3 +126,4 @@ SOURCE: Refresh Token — نحوه اجرا | version: unversioned | §5 و §11
 | --- | --- | --- |
 | 2026-11-08 | — | ثبت اولیه، پس از بازبینی پوشش Business |
 | 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |
+| 2026-11-08 | Q.UAS.004 | قید ثبات کلید مهر جانشین از runbook اضافه شد. شکل بار عوض نشد |
