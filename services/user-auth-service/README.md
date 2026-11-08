@@ -38,11 +38,11 @@ SOURCE: User Auth Service — Architecture Documentation | version: unversioned 
 
 ورود موبایل: کلاینت از gateway برای یک شماره `otp/send` می‌زند، سپس با همان شماره و کد `otp/verify` می‌زند. کد همان مقداری است که خارج از مخزن به تیم QA داده می‌شود. برای شمارهٔ بدون کاربر، سرویس کاربر را می‌سازد و توکن موبایل را در بدنه برمی‌گرداند.
 
-ورود وب: کلاینت توکن ناشناس و توکن جفت‌شدن می‌گیرد، موبایلِ واردشده توکن را approve می‌کند، وب `qr/complete` می‌زند و کوکی نشست می‌گیرد.
+ورود وب: کلاینت توکن ناشناس و توکن جفت‌شدن می‌گیرد. موبایلِ واردشده `qr/approve` را با `Authorization: Bearer <accessToken>` می‌زند. وب `qr/complete` می‌زند و کوکی‌های `accessToken` و `refreshToken` را می‌گیرد.
 
-ادامهٔ نشست: کلاینت refresh را به `token/refresh` می‌دهد. موبایل توکن را در بدنه می‌فرستد و جفت تازه را در بدنه می‌گیرد. وب آن را در کوکی می‌فرستد و کوکی تازه می‌گیرد.
+ادامهٔ نشست: کلاینت refresh را به `token/refresh` می‌دهد. موبایل refresh را در بدنه می‌فرستد و جفت تازه را در بدنه می‌گیرد. وب کوکی `refreshToken` را می‌فرستد و هر دو کوکی را تازه می‌گیرد.
 
-SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2، §4.3، §4.7 تا §4.11، §4.13
+SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2، §4.3، §4.7 تا §4.11، §4.13. شکل Bearer و کوکی در `Q.UAS.001` بسته شده است. نام کوکی در سند سرویس هم `accessToken` و `refreshToken` است.
 
 ### جریان‌های فرعی
 
@@ -58,13 +58,13 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2�
 | --- | --- | --- | --- |
 | `POST /api/auth/v1/otp/send` | HTTP از gateway | صدور یا نگه داشتن OTP یک شماره | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.2 |
 | `POST /api/auth/v1/otp/verify` | HTTP از gateway | ساخت کاربر تازه و صدور نشست موبایل | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.3 |
-| `POST /api/auth/v1/check-user` | HTTP از gateway، با access token | اعلام وجود شماره | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.4 |
-| `POST /api/auth/v1/email/change` | HTTP از gateway، با access token | ثبت ایمیل نرمال‌شده | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.6 |
+| `POST /api/auth/v1/check-user` | HTTP از gateway؛ موبایل با `Authorization: Bearer` | اعلام وجود شماره | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.4؛ شکل هدر: Q.UAS.001 |
+| `POST /api/auth/v1/email/change` | HTTP از gateway؛ موبایل با `Authorization: Bearer` | ثبت ایمیل نرمال‌شده | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.6؛ شکل هدر: Q.UAS.001 |
 | `POST /api/auth/v1/qr/anon-token` | HTTP از gateway | صدور JWT ناشناس برای شروع QR | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.7 |
 | `POST /api/auth/v1/qr/request` | HTTP از gateway | ساخت توکن جفت‌شدن | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.8 |
 | `GET /api/auth/v1/qr/status` | HTTP از gateway | خواندن وضعیت جفت‌شدن | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.9 |
-| `POST /api/auth/v1/qr/approve` | HTTP از gateway، با access token موبایل | تأیید جفت‌شدن | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.10 |
-| `POST /api/auth/v1/qr/complete` | HTTP از gateway | صدور نشست وب | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.11 |
+| `POST /api/auth/v1/qr/approve` | HTTP از gateway؛ موبایل با `Authorization: Bearer` | تأیید جفت‌شدن | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.10؛ شکل هدر: Q.UAS.001 |
+| `POST /api/auth/v1/qr/complete` | HTTP از gateway؛ پاسخ با کوکی `accessToken` و `refreshToken` | صدور نشست وب | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.11 |
 | `POST /api/auth/v1/token/refresh` | HTTP از gateway | چرخش refresh | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.13 |
 
 `POST /devices/logout`، `POST /web/logout`، و مصرف `user-auth.refresh-token.cleanup` در سند هستند و در این فاز سناریو ندارند.
@@ -94,7 +94,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2�
 
 | سیستم | دلیل وابستگی | همگام یا غیرهمگام، اگر مستند شده | منبع |
 | --- | --- | --- | --- |
-| gateway | ورود کلاینت؛ اعتبارسنجی access token در مسیر محافظت‌شده | همگام، روی مسیر تماس | SOURCE: Refresh Token — نحوه اجرا \| version: unversioned \| §1 |
+| gateway | ورود کلاینت؛ اعتبارسنجی access token در مسیر محافظت‌شده. موبایل Bearer می‌فرستد و وب کوکی | همگام، روی مسیر تماس | SOURCE: Refresh Token — نحوه اجرا \| version: unversioned \| §1؛ شکل ارائه: Q.UAS.001 |
 | PostgreSQL | کاربر، refresh، خانواده | همگام؛ نوشتن Primary، خواندن بیرون از تراکنش Replica | SOURCE: User Auth Service — Architecture Documentation \| version: unversioned \| §6.1 |
 | Redis | OTP، QR، replay، توکن ناشناس | همگام | SOURCE: User Auth Service — Architecture Documentation \| version: unversioned \| §6.2 |
 | Kafka | رویداد ورود و مصرف job | غیرهمگام برای رویداد دامنه | SOURCE: Kafka topics — user-auth-service \| version: unversioned \| رفتار publish |

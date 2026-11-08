@@ -19,7 +19,7 @@
 ## 5. Preconditions
 
 - محیط اجرا `D-102` است.
-- شکل ارائهٔ access token موبایل به gateway `Q.UAS.001` است و تا باز بودن آن، گام approve قابل اجرا نیست.
+- گام approve از کلاینت موبایل با هدر `Authorization: Bearer <accessToken>` به gateway می‌رود. `Q.UAS.001` بسته شده است.
 - Redis و PostgreSQL پاسخ می‌دهند.
 - برای هر ورود وب، یک کاربر موبایل با access token معتبر از مسیر OTP آماده است. ساخت آن کاربر خارج از پنجره است و از شمارهٔ سناریوهای OTP این اجرا استفاده نمی‌کند.
 - approve برای این کاربرها ۲۰۰ برمی‌گرداند. چیدن حالت `NOT_FOUND` یا سقف دستگاه انجام نمی‌شود. `Q.UAS.003`
@@ -28,8 +28,8 @@
 ## 6. Test Flow
 
 1. آماده‌سازی، خارج از پنجره: به تعداد ورودهای وب، کاربر موبایل با `otp/send` و `otp/verify` ساخته می‌شود و access token موبایل نگه داشته می‌شود.
-2. اجرای بار: هر کاربر وب `qr/anon-token` و سپس `qr/request` می‌زند. کاربر موبایل جفت‌شده `qr/approve` را با access token، از gateway، می‌زند. کاربر وب `qr/complete` را با همان `pairingToken` می‌زند. Think time بین گام‌ها خارج از Latency است و کل دنباله کوتاه‌تر از TTL توکن QR می‌ماند.
-3. مشاهده: هر چهار پاسخ ۲۰۰ هستند. complete در `data` فیلدهای `id` و `phoneNumber` و `deviceId` را دارد.
+2. اجرای بار: هر کاربر وب `qr/anon-token` و سپس `qr/request` می‌زند. کاربر موبایل جفت‌شده `qr/approve` را از gateway با `Authorization: Bearer <accessToken>` می‌زند. کاربر وب `qr/complete` را با همان `pairingToken` می‌زند. Think time بین گام‌ها خارج از Latency است و کل دنباله کوتاه‌تر از TTL توکن QR می‌ماند.
+3. مشاهده: هر چهار پاسخ ۲۰۰ هستند. complete در `data` فیلدهای `id` و `phoneNumber` و `deviceId` را دارد و کوکی‌های `accessToken` و `refreshToken` را ست می‌کند.
 
 ## 7. API / Operations
 
@@ -37,8 +37,8 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | کلاینت وب از gateway | `POST /api/auth/v1/qr/anon-token` | HTTP | بدون بدنه | HTTP ۲۰۰ | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.7 |
 | 2 | کلاینت وب از gateway | `POST /api/auth/v1/qr/request` | HTTP | بدون بدنه | HTTP ۲۰۰ و بودن `pairingToken` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.8 |
-| 3 | کلاینت موبایل از gateway | `POST /api/auth/v1/qr/approve` | HTTP | یک approve برای هر کاربر موبایل | HTTP ۲۰۰ | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.10 |
-| 4 | کلاینت وب از gateway | `POST /api/auth/v1/qr/complete` | HTTP | همان `pairingToken` پس از approve | HTTP ۲۰۰ و بودن `id` و `phoneNumber` و `deviceId` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.11 |
+| 3 | کلاینت موبایل از gateway | `POST /api/auth/v1/qr/approve` | HTTP | `Authorization: Bearer`، یک approve برای هر کاربر موبایل | HTTP ۲۰۰ | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.10؛ هدر: Q.UAS.001 |
+| 4 | کلاینت وب از gateway | `POST /api/auth/v1/qr/complete` | HTTP | همان `pairingToken` پس از approve | HTTP ۲۰۰، بودن `id` و `phoneNumber` و `deviceId`، و ست شدن کوکی `accessToken` و `refreshToken` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.11 |
 
 نظرسنجی وضعیت واحد کار این سناریو نیست و در `PT.UAS.QR.LOAD.002` است. گذردهی روی ورود وب کامل حساب می‌شود.
 
@@ -72,13 +72,13 @@ TTL توکن QR در develop برابر ۲۰۰ ثانیه است. SOURCE: config
 
 ### رفتار مستند محصول
 
-`qr/anon-token` و `qr/request` بدون احراز، ۲۰۰ و یک توکن تازه می‌دهند. approve با هویت موبایل توکن `pending` را `approved` می‌کند و ۲۰۰ با `data` خالی می‌دهد. complete پس از approve کوکی نشست وب را می‌گذارد و ۲۰۰ با `id` و `phoneNumber` و `deviceId` می‌دهد. خطاهای use case این چهار مسیر، به‌جز نقش نادرست approve که ۴۰۱ است، در سند به ۴۰۰ یا ۵۰۰ نگاشت شده‌اند. این سناریو فقط مسیر ۲۰۰ را موفقیت می‌داند.
+`qr/anon-token` و `qr/request` بدون احراز، ۲۰۰ و یک توکن تازه می‌دهند. approve با هویت موبایل توکن `pending` را `approved` می‌کند و ۲۰۰ با `data` خالی می‌دهد. complete پس از approve کوکی‌های `accessToken` و `refreshToken` را می‌گذارد و ۲۰۰ با `id` و `phoneNumber` و `deviceId` می‌دهد. خطاهای use case این چهار مسیر، به‌جز نقش نادرست approve که ۴۰۱ است، در سند به ۴۰۰ یا ۵۰۰ نگاشت شده‌اند. این سناریو فقط مسیر ۲۰۰ را موفقیت می‌داند.
 
 SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.7، §4.8، §4.10، §4.11
 
 ### شرط قبولی این تست
 
-ورود وب ناموفق است اگر هر یک از چهار پاسخ وضعیت غیر از ۲۰۰ بدهد، timeout شود، اتصال قطع شود، یا بدنهٔ complete فیلدهای بالا را نداشته باشد. ۴۰۰ مربوط به دستگاه signal-keys هم ناموفق شمرده می‌شود؛ این سناریو آن شاخه را تفسیر یا جدا نمی‌کند.
+ورود وب ناموفق است اگر هر یک از چهار پاسخ وضعیت غیر از ۲۰۰ بدهد، timeout شود، اتصال قطع شود، بدنهٔ complete فیلدهای بالا را نداشته باشد، یا کوکی‌های `accessToken` و `refreshToken` ست نشده باشند. ۴۰۰ مربوط به دستگاه signal-keys هم ناموفق شمرده می‌شود؛ این سناریو آن شاخه را تفسیر یا جدا نمی‌کند.
 
 ## 11. Performance Metrics
 
@@ -120,7 +120,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 ## 15. Implementation Notes
 
 - ساخت کاربر موبایل کار زمینه‌ای است و داخل Latency ورود وب نیست.
-- نام هدر یا کوکی access token تا بسته شدن `Q.UAS.001` در اسکریپت نوشته نمی‌شود.
+- approve فقط هدر `Authorization: Bearer <accessToken>` موبایل را می‌فرستد. کوکی وب روی این گام نیست.
 - یک کاربر موبایل بیش از یک approve در این اجرا نمی‌زند.
 - Think time خارج از Latency است.
 - اسکریپت هنوز ساخته نشده است. `D-101` باز است.
@@ -130,3 +130,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 | تاریخ | ارجاع | شرح |
 | --- | --- | --- |
 | 2026-11-08 | — | ثبت اولیه |
+| 2026-11-08 | Q.UAS.001 | هدر Bearer برای approve و نام کوکی‌های complete نوشته شد |

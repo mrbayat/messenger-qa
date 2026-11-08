@@ -22,13 +22,13 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | [PT.UAS.OTP.LOAD.001](scenarios/mobile-login/PT.UAS.OTP.LOAD.001.md) | پایداری ورود اول موبایل | OTP | LOAD | P0 | blocked | DECISION_REQUIRED |
 | [PT.UAS.OTP.LOAD.002](scenarios/mobile-login/PT.UAS.OTP.LOAD.002.md) | ارسال تکراری OTP برای یک شماره | OTP | LOAD | P1 | blocked | DECISION_REQUIRED |
-| [PT.UAS.QR.LOAD.001](scenarios/web-qr-login/PT.UAS.QR.LOAD.001.md) | پایداری تکمیل ورود وب | QR | LOAD | P0 | blocked | Q.UAS.001، DECISION_REQUIRED |
+| [PT.UAS.QR.LOAD.001](scenarios/web-qr-login/PT.UAS.QR.LOAD.001.md) | پایداری تکمیل ورود وب | QR | LOAD | P0 | blocked | DECISION_REQUIRED |
 | [PT.UAS.QR.LOAD.002](scenarios/web-qr-login/PT.UAS.QR.LOAD.002.md) | نظرسنجی وضعیت QR | QR | LOAD | P1 | blocked | DECISION_REQUIRED |
 | [PT.UAS.REF.LOAD.001](scenarios/session-refresh/PT.UAS.REF.LOAD.001.md) | پایداری چرخش نشست‌های مستقل | REF | LOAD | P0 | blocked | DECISION_REQUIRED |
 | [PT.UAS.REF.SOAK.001](scenarios/session-refresh/PT.UAS.REF.SOAK.001.md) | چرخش طولانی و انباشت نشست | REF | SOAK | P1 | blocked | DECISION_REQUIRED |
 | [PT.UAS.REF.STRESS.001](scenarios/session-refresh/PT.UAS.REF.STRESS.001.md) | ارائهٔ همزمان یک refresh | REF | STRESS | P1 | blocked | DECISION_REQUIRED |
-| [PT.UAS.EMAIL.LOAD.001](scenarios/email-change/PT.UAS.EMAIL.LOAD.001.md) | پایداری تغییر ایمیل | EMAIL | LOAD | P2 | blocked | Q.UAS.001، DECISION_REQUIRED |
-| [PT.UAS.CHK.LOAD.001](scenarios/user-lookup/PT.UAS.CHK.LOAD.001.md) | پایداری بررسی وجود کاربر | CHK | LOAD | P2 | blocked | Q.UAS.001، DECISION_REQUIRED |
+| [PT.UAS.EMAIL.LOAD.001](scenarios/email-change/PT.UAS.EMAIL.LOAD.001.md) | پایداری تغییر ایمیل | EMAIL | LOAD | P2 | blocked | DECISION_REQUIRED |
+| [PT.UAS.CHK.LOAD.001](scenarios/user-lookup/PT.UAS.CHK.LOAD.001.md) | پایداری بررسی وجود کاربر | CHK | LOAD | P2 | blocked | DECISION_REQUIRED |
 
 ستون «مسدود به» برای وضعیت `blocked` شناسهٔ `Q.*` یا `DECISION_REQUIRED` همان فایل است. برای `ready` خالی است.
 

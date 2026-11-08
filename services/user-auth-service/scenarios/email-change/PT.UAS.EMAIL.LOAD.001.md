@@ -19,7 +19,7 @@
 ## 5. Preconditions
 
 - محیط اجرا `D-102` است.
-- شکل ارائهٔ access token به gateway `Q.UAS.001` است و تا باز بودن آن این سناریو اجرا نمی‌شود.
+- کلاینت موبایل access token را با `Authorization: Bearer <accessToken>` به gateway می‌فرستد. `Q.UAS.001` بسته شده است.
 - PostgreSQL Primary پاسخ می‌دهد.
 - کاربرها پیش از پنجره با OTP ساخته شده‌اند و ایمیل اولیه ندارند.
 - نشانی‌ها مصنوعی‌اند و در `users` نیستند.
@@ -27,14 +27,14 @@
 ## 6. Test Flow
 
 1. آماده‌سازی، خارج از پنجره: هر کاربر مجازی یک‌بار `otp/send` و `otp/verify` می‌شود و access token نگه داشته می‌شود.
-2. اجرای بار: کاربر از gateway، با همان access token، یک ایمیل یکتا می‌فرستد.
+2. اجرای بار: کاربر از gateway، با `Authorization: Bearer <accessToken>`، یک ایمیل یکتا می‌فرستد.
 3. مشاهده: پاسخ ۲۰۰ است و `data.email` برابر شکل نرمال‌شدهٔ همان نشانی است.
 
 ## 7. API / Operations
 
 | ترتیب | بازیگر | عملیات | پروتکل | کلاس درخواست | نشانهٔ موفقیت | منبع |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | کلاینت موبایل از gateway | `POST /api/auth/v1/email/change` | HTTP | ایمیل تازه و یکتا | HTTP ۲۰۰ و برابر بودن `email` با مقدار نرمال‌شده | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.6 |
+| 1 | کلاینت موبایل از gateway | `POST /api/auth/v1/email/change` | HTTP | `Authorization: Bearer` و ایمیل تازه و یکتا | HTTP ۲۰۰ و برابر بودن `email` با مقدار نرمال‌شده | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.6؛ هدر: Q.UAS.001 |
 
 ورود OTP در گذردهی این سناریو شمرده نمی‌شود.
 
@@ -113,7 +113,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.6
 ## 15. Implementation Notes
 
 - دو کاربر یک نشانی نمی‌فرستند. رقابت روی یک ایمیل سؤال این سناریو نیست.
-- نام هدر یا کوکی access token تا بسته شدن `Q.UAS.001` نوشته نمی‌شود.
+- درخواست فقط هدر `Authorization: Bearer <accessToken>` دارد. کوکی وب روی این کلاس نیست.
 - Think time خارج از Latency است.
 - اسکریپت هنوز ساخته نشده است. `D-101` باز است.
 
@@ -122,3 +122,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.6
 | تاریخ | ارجاع | شرح |
 | --- | --- | --- |
 | 2026-11-08 | — | ثبت اولیه |
+| 2026-11-08 | Q.UAS.001 | هدر `Authorization: Bearer` برای تغییر ایمیل نوشته شد |
