@@ -29,3 +29,4 @@ cp -a services/_template services/<service-slug>
 | `scenario-index.md` | کد Capability و فهرست سناریوها با اولویت و وضعیت |
 | `scenarios/` | مشخصات قابل تبدیل به اسکریپت |
 | `scripts/` | پیاده‌سازی بعدی تیم QA |
+| `source/` | سند بالادستی تحویل‌شده، عین متن. فقط وقتی همراه همان سرویس آمده باشد |
