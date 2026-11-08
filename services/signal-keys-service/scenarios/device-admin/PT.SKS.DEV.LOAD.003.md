@@ -105,7 +105,7 @@ SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §15 �
 ## 15. Implementation Notes
 
 - دستگاه `IOS` و `Android` وارد این بار نمی‌شوند.
-- اسکریپت هنوز ساخته نشده است.
+- اسکریپت k6 همین شناسه است. عددهای اجرا از env می‌آیند. `D-101`
 
 ## تاریخچه
 
@@ -113,3 +113,4 @@ SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §15 �
 | --- | --- | --- |
 | ۲۰۲۶-۱۱-۰۸ | — | ثبت اولیه. وضعیت `blocked` تا ورود عدد بار |
 | ۲۰۲۶-۱۱-۰۸ | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |
+| ۲۰۲۶-۱۱-۰۸ | D-101 | اسکریپت k6 همین شناسه اضافه شد و عدد اجرا از env می‌آید |

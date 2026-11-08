@@ -114,7 +114,7 @@ SOURCE: User Auth Service — Architecture Documentation | version: unversioned 
 - ساخت کاربر و توکن داخل Latency پرسش نیست.
 - درخواست فقط هدر `Authorization: Bearer <accessToken>` دارد. کوکی وب روی این کلاس نیست.
 - Think time خارج از Latency است.
-- اسکریپت هنوز ساخته نشده است. ابزار k6 است. `D-101`
+- اسکریپت k6 همین شناسه است. عددهای اجرا از env می‌آیند. `D-101`
 
 ## تاریخچه
 
@@ -124,3 +124,4 @@ SOURCE: User Auth Service — Architecture Documentation | version: unversioned 
 | 2026-11-08 | Q.UAS.001 | هدر `Authorization: Bearer` برای بررسی وجود کاربر نوشته شد |
 | 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |
 | 2026-11-08 | D-101 | ابزار k6 پذیرفته شد. اسکریپت هنوز نوشته نشده است |
+| 2026-11-08 | D-101 | اسکریپت k6 همین شناسه اضافه شد و عدد اجرا از env می‌آید |
