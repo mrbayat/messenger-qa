@@ -39,6 +39,7 @@
 | --- | --- |
 | `PT.UAS.OTP.LOAD.001` | `P-ONCE`. Think time برابر ۲ ثانیه بین send و verify. Latency روی مجموع دو گام است: p95 `< 1500 ms` و p99 `< 3000 ms` |
 | `PT.UAS.OTP.LOAD.002` | closed با ۱۰ کاربر روی یک شماره. Ramp-up برابر ۱۰ ثانیه. Steady state برابر ۶۰ ثانیه. Think time برابر ۱ ثانیه. در شروع ramp حداقل ۹۰ ثانیه از TTL همان OTP مانده است. گذردهی `>= 4` در ثانیه |
+| `PT.UAS.OTP.LOAD.003` | `P-ONCE` مثل ورود اول. Think time برابر ۲ ثانیه بین send و verify. هر کاربر از قبل یک دستگاه ثبت‌شده در signal-keys دارد. Latency روی مجموع دو گام، با احتساب `DeleteUser` همگام: p95 `< 2000 ms` و p99 `< 4000 ms` |
 | `PT.UAS.QR.LOAD.001` | `P-ONCE`. Think time برابر ۱ ثانیه بین چهار گام. Latency روی کل دنباله، بدون Think time: p95 `< 2000 ms` و p99 `< 4000 ms`. برای هر شروع یک کاربر موبایل جدا آماده می‌شود |
 | `PT.UAS.QR.LOAD.002` | `P-LOOP` با Ramp-up برابر ۱۵ ثانیه و Steady state برابر ۹۰ ثانیه. در شروع ramp حداقل ۱۵۰ ثانیه از TTL توکن مانده است |
 | `PT.UAS.REF.LOAD.001` | `P-LOOP`. ۱۰ نشست Mobile و ۱۰ نشست Web |
@@ -90,7 +91,7 @@ Redis، اگر سیگنال سناریو Redis باشد: فیلد `connected_cli
 | signal-keys Replica | ۴۰ | `<= 32` |
 | signal-keys Redis | ۵۰ | `<= 40` |
 
-مسیر نوشتنی Primary را می‌سنجد. مسیر خواندنی Replica را. `PT.UAS.OTP.LOAD.002` و `PT.UAS.QR.LOAD.002` فقط Redis را، چون مسیر داغشان PostgreSQL نیست. `PT.UAS.OTP.LOAD.001` و `PT.UAS.QR.LOAD.001` هم Primary و هم Redis را. `PT.SKS.DEV.LOAD.002` هم Replica و هم Redis را. ثبت، برچسب، خروج وب، و حذف کاربر در signal-keys هم Primary و هم Redis را، چون شکست Redis بعد از commit پاسخ را ناموفق می‌کند. `PT.UAS.REF.STRESS.001` علاوه بر Primary، در هر موج شمار نشست‌های `wait_event_type = 'Lock'` را می‌خواند و آستانه‌اش `<= 10` است، برابر عرض موج.
+مسیر نوشتنی Primary را می‌سنجد. مسیر خواندنی Replica را. `PT.UAS.OTP.LOAD.002` و `PT.UAS.QR.LOAD.002` فقط Redis را، چون مسیر داغشان PostgreSQL نیست. `PT.UAS.OTP.LOAD.001` و `PT.UAS.QR.LOAD.001` هم Primary و هم Redis را. `PT.UAS.OTP.LOAD.003` هم Primary و Redis خود user-auth را می‌سنجد و هم Primary و Redis سیگنال‌کی را، چون `DeleteUser` پیش از پاسخ HTTP برمی‌گردد. `PT.SKS.DEV.LOAD.002` هم Replica و هم Redis را. ثبت، برچسب، خروج وب، و حذف کاربر در signal-keys هم Primary و هم Redis را، چون شکست Redis بعد از commit پاسخ را ناموفق می‌کند. `PT.UAS.REF.STRESS.001` علاوه بر Primary، در هر موج شمار نشست‌های `wait_event_type = 'Lock'` را می‌خواند و آستانه‌اش `<= 10` است، برابر عرض موج.
 
 رشد ردیف در دو سناریوی soak شمرده و کنار گزارش نوشته می‌شود. آستانهٔ قبولی ندارد، چون سند سقف نگهداری نداده است.
 

@@ -8,7 +8,7 @@
 | Prefix | `UAS` مطابق [`docs/services.md`](../../docs/services.md) |
 | وضعیت تحلیل | سناریوی این فاز `ready` است |
 
-در این فاز فقط همین سرویس، و فقط از روی پاسخ HTTP، سنجیده می‌شود. خروج دستگاه، خروج وب، ورود مجدد کاربر موجود، شاخهٔ ۴۰۰ تأیید QR، و job پاکسازی در [`deferred.md`](deferred.md) برای بازگشت بعدی فهرست شده‌اند.
+در این فاز فقط همین سرویس، و فقط از روی پاسخ HTTP، سنجیده می‌شود. ورود مجدد کاربر موجود در `PT.UAS.OTP.LOAD.003` است. خروج دستگاه، خروج وب، شاخهٔ ۴۰۰ تأیید QR، و job پاکسازی در [`deferred.md`](deferred.md) برای بازگشت بعدی فهرست شده‌اند.
 
 ## مسئله و مسئولیت
 
@@ -48,7 +48,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2�
 
 اگر برای یک شماره OTP هنوز زنده باشد، ارسال دوباره کد تازه نمی‌سازد و `remainSecond` برمی‌گرداند. نظرسنجی `qr/status` حالت را عوض نمی‌کند. تغییر ایمیل به آدرس نرمال‌شدهٔ خودش نوشتن ندارد. بررسی وجود کاربر، خطای دیتابیس را هم با `exists: false` و وضعیت ۲۰۰ جواب می‌دهد.
 
-ورود مجدد شمارهٔ موجود، قبل از صدور توکن، دستگاه‌ها را در signal-keys پاک می‌کند. این شاخه در سناریوی این فاز نیست. خروج دستگاه، خروج وب، و مصرف job هم در سناریوی این فاز نیستند.
+ورود مجدد شمارهٔ موجود، قبل از صدور توکن، دستگاه‌ها را در signal-keys پاک می‌کند. این شاخه سناریوی `PT.UAS.OTP.LOAD.003` است. خروج دستگاه، خروج وب، و مصرف job در سناریوی این فاز نیستند.
 
 SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2، §4.3، §4.4، §4.6، §4.9
 
@@ -57,7 +57,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2�
 | عملیات | پروتکل | نقش Business | منبع |
 | --- | --- | --- | --- |
 | `POST /api/auth/v1/otp/send` | HTTP از gateway | صدور یا نگه داشتن OTP یک شماره | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.2 |
-| `POST /api/auth/v1/otp/verify` | HTTP از gateway | ساخت کاربر تازه و صدور نشست موبایل | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.3 |
+| `POST /api/auth/v1/otp/verify` | HTTP از gateway | ساخت کاربر تازه، یا ورود مجدد کاربر موجود و صدور نشست موبایل | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.3 |
 | `POST /api/auth/v1/check-user` | HTTP از gateway؛ موبایل با `Authorization: Bearer` | اعلام وجود شماره | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.4؛ شکل هدر: Q.UAS.001 |
 | `POST /api/auth/v1/email/change` | HTTP از gateway؛ موبایل با `Authorization: Bearer` | ثبت ایمیل نرمال‌شده | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.6؛ شکل هدر: Q.UAS.001 |
 | `POST /api/auth/v1/qr/anon-token` | HTTP از gateway | صدور JWT ناشناس برای شروع QR | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.7 |
@@ -75,8 +75,8 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2�
 | --- | --- | --- | --- | --- |
 | `send-sms` | خروجی | تولید هنگام OTP تازه، اگر حالت تصادفی روشن باشد | شکست انتشار، پاسخ HTTP را ناموفق نمی‌کند | SOURCE: Kafka topics — user-auth-service \| version: unversioned \| §1 و رفتار publish |
 | `user.created` | خروجی | تولید هنگام ساخت کاربر در verify | شکست انتشار، پاسخ HTTP را ناموفق نمی‌کند | SOURCE: Kafka topics — user-auth-service \| version: unversioned \| §4 |
-| `user.logged_out` | خروجی | تولید هنگام ورود مجدد کاربر موجود | در سناریوی این فاز تولید نمی‌شود | SOURCE: Kafka topics — user-auth-service \| version: unversioned \| §3 |
-| `user.sessions.logout_requested` | خروجی | تولید هنگام بستن نشست | در سناریوی این فاز تولید نمی‌شود | SOURCE: Kafka topics — user-auth-service \| version: unversioned \| §2 |
+| `user.logged_out` | خروجی | تولید هنگام ورود مجدد کاربر موجود | در `PT.UAS.OTP.LOAD.003` تولید می‌شود و شرط قبولی HTTP نیست | SOURCE: Kafka topics — user-auth-service \| version: unversioned \| §3 |
+| `user.sessions.logout_requested` | خروجی | تولید هنگام بستن نشست، و در ورود مجدد فقط اگر `DeleteUser` دستگاهی برگرداند | در `PT.UAS.OTP.LOAD.003` تولید می‌شود و شرط قبولی HTTP نیست. خروج دستگاه و خروج وب سناریو ندارند | SOURCE: Kafka topics — user-auth-service \| version: unversioned \| §2 |
 | `user-auth.refresh-token.cleanup` | ورودی | مصرف برای job پاکسازی | سناریو ندارد | SOURCE: Kafka topics — user-auth-service \| version: unversioned \| §5 |
 | `job.execution.reported` | خروجی | تولید نتیجهٔ همان job | سناریو ندارد | SOURCE: Kafka topics — user-auth-service \| version: unversioned \| §6 |
 
@@ -100,7 +100,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2�
 | Kafka | رویداد ورود و مصرف job | غیرهمگام برای رویداد دامنه | SOURCE: Kafka topics — user-auth-service \| version: unversioned \| رفتار publish |
 | signal-keys-service | شمارش دستگاه در approve، و حذف دستگاه در ورود مجدد و خروج | همگام gRPC | SOURCE: User Auth Service — Architecture Documentation \| version: unversioned \| §5.2 |
 
-در سناریوی این فاز، کندی signal-keys و Kafka به نتیجهٔ عملکرد این سرویس نسبت داده نمی‌شود. مرزی که هر سناریو استفاده کرده در بخش Dependencies همان فایل است.
+کندی Kafka به نتیجهٔ عملکرد نسبت داده نمی‌شود. کندی signal-keys فقط در `PT.UAS.OTP.LOAD.003` داخل Latency است، چون `DeleteUser` پیش از پاسخ HTTP برمی‌گردد. مرز هر سناریو در Dependencies همان فایل است.
 
 ## قواعد Business مؤثر بر بار
 
