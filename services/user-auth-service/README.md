@@ -40,9 +40,9 @@ SOURCE: User Auth Service — Architecture Documentation | version: unversioned 
 
 ورود وب: کلاینت توکن ناشناس و توکن جفت‌شدن می‌گیرد. موبایلِ واردشده `qr/approve` را با `Authorization: Bearer <accessToken>` می‌زند. وب `qr/complete` می‌زند و کوکی‌های `accessToken` و `refreshToken` را می‌گیرد.
 
-ادامهٔ نشست: کلاینت refresh را به `token/refresh` می‌دهد. موبایل refresh را در بدنه می‌فرستد و جفت تازه را در بدنه می‌گیرد. وب کوکی `refreshToken` را می‌فرستد و هر دو کوکی را تازه می‌گیرد.
+ادامهٔ نشست: کلاینت refresh را به `token/refresh` می‌دهد. موبایل refresh را در بدنه می‌فرستد و جفت تازه را در بدنه می‌گیرد. وب کوکی `refreshToken` را می‌فرستد و هر دو کوکی را تازه می‌گیرد. اگر کلاینت همان refresh قبلی را داخل پنجرهٔ grace دوباره بفرستد، سرویس همان جانشین را بدون نوشتن تازه برمی‌گرداند.
 
-SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2، §4.3، §4.7 تا §4.11، §4.13. شکل Bearer و کوکی در `Q.UAS.001` بسته شده است. نام کوکی در سند سرویس هم `accessToken` و `refreshToken` است.
+SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2، §4.3، §4.7 تا §4.11، §4.13؛ SOURCE: Refresh Token — نحوه اجرا | version: unversioned | §11. شکل Bearer و کوکی در `Q.UAS.001` بسته شده است. نام کوکی در سند سرویس هم `accessToken` و `refreshToken` است.
 
 ### جریان‌های فرعی
 
