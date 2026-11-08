@@ -16,16 +16,6 @@ SOURCE: Refresh token runbook | version: unversioned | §7؛ SOURCE: config.deve
 
 ## سناریوهایی که نوشته نشده‌اند
 
-### خروج یک دستگاه و خروج وب
-
-شناسهٔ مرتبط: `RSK.UAS.011`.
-
-`POST /api/auth/v1/devices/logout` و `POST /api/auth/v1/web/logout` نوشته نشدند، چون هر دو پیش از پاکسازی محلی signal-keys را مستقیم درگیر می‌کنند. خروج دستگاه نقش `user.mobile` و هدر Bearer می‌خواهد. خروج وب `X-User-ID` و `X-Device-ID` را از gateway می‌گیرد و کوکی‌های `accessToken` و `refreshToken` را پاک می‌کند. FLOWS هر کدام را یک فراخوانی می‌داند و این ترتیب از قبل در REST بود. جریان D، خروج کامل موبایل، در FLOWS روت HTTP ندارد.
-
-بازگشت: بعد از اینکه سناریوی خود signal-keys موجود است، یا وقتی تماس این دو مسیر در محدوده قرار گرفت. دو سؤال جدا هستند و یک سناریو نمی‌شوند.
-
-SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.5 و §4.12
-
 ### پاکسازی refresh با پیام job
 
 شناسهٔ مرتبط: `RSK.UAS.012`.
