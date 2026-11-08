@@ -109,7 +109,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.9
 
 - در پنجره هیچ approve یا complete روی این توکن‌ها زده نمی‌شود.
 - Think time خارج از Latency است.
-- اسکریپت هنوز ساخته نشده است. `D-101` باز است.
+- اسکریپت هنوز ساخته نشده است. ابزار k6 است. `D-101`
 
 ## تاریخچه
 
@@ -117,3 +117,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.9
 | --- | --- | --- |
 | 2026-11-08 | — | ثبت اولیه |
 | 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |
+| 2026-11-08 | D-101 | ابزار k6 پذیرفته شد. اسکریپت هنوز نوشته نشده است |
