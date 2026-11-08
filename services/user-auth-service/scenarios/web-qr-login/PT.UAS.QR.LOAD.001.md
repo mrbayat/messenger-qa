@@ -1,0 +1,132 @@
+# پایداری تکمیل ورود وب
+
+## 1. Scenario ID
+
+`PT.UAS.QR.LOAD.001`
+
+## 2. Scenario Name
+
+پایداری تکمیل ورود وب با QR زیر بار هدف
+
+## 3. Business Objective
+
+آیا یک ورود وب، از ساخت توکن جفت‌شدن تا صدور نشست، زیر بار هدف کامل می‌شود؟ اگر این مسیر کند یا ناموفق شود، کلاینت وب وارد محصول نمی‌شود.
+
+## 4. Description
+
+بازیگر وب از gateway توکن ناشناس و توکن جفت‌شدن می‌گیرد. بازیگر موبایل، که نشستش پیش از پنجره ساخته شده، همان توکن را approve می‌کند. سپس وب ورود را complete می‌کند. واحد کار یک ورود وب کامل است. هر کاربر وب یک توکن جفت‌شدن تازه دارد و هر کاربر موبایل در این اجرا فقط یک approve می‌زند، تا شاخهٔ سقف دستگاه هدف تست نباشد. شاخهٔ ۴۰۰ مربوط به signal-keys هدف این سناریو نیست.
+
+## 5. Preconditions
+
+- محیط اجرا `D-102` است.
+- شکل ارائهٔ access token موبایل به gateway `Q.UAS.001` است و تا باز بودن آن، گام approve قابل اجرا نیست.
+- Redis و PostgreSQL پاسخ می‌دهند.
+- برای هر ورود وب، یک کاربر موبایل با access token معتبر از مسیر OTP آماده است. ساخت آن کاربر خارج از پنجره است و از شمارهٔ سناریوهای OTP این اجرا استفاده نمی‌کند.
+- approve برای این کاربرها ۲۰۰ برمی‌گرداند. چیدن حالت `NOT_FOUND` یا سقف دستگاه انجام نمی‌شود. `Q.UAS.003`
+- توکن جفت‌شدن این اجرا با اجرای دیگر مشترک نیست.
+
+## 6. Test Flow
+
+1. آماده‌سازی، خارج از پنجره: به تعداد ورودهای وب، کاربر موبایل با `otp/send` و `otp/verify` ساخته می‌شود و access token موبایل نگه داشته می‌شود.
+2. اجرای بار: هر کاربر وب `qr/anon-token` و سپس `qr/request` می‌زند. کاربر موبایل جفت‌شده `qr/approve` را با access token، از gateway، می‌زند. کاربر وب `qr/complete` را با همان `pairingToken` می‌زند. Think time بین گام‌ها خارج از Latency است و کل دنباله کوتاه‌تر از TTL توکن QR می‌ماند.
+3. مشاهده: هر چهار پاسخ ۲۰۰ هستند. complete در `data` فیلدهای `id` و `phoneNumber` و `deviceId` را دارد.
+
+## 7. API / Operations
+
+| ترتیب | بازیگر | عملیات | پروتکل | کلاس درخواست | نشانهٔ موفقیت | منبع |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | کلاینت وب از gateway | `POST /api/auth/v1/qr/anon-token` | HTTP | بدون بدنه | HTTP ۲۰۰ | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.7 |
+| 2 | کلاینت وب از gateway | `POST /api/auth/v1/qr/request` | HTTP | بدون بدنه | HTTP ۲۰۰ و بودن `pairingToken` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.8 |
+| 3 | کلاینت موبایل از gateway | `POST /api/auth/v1/qr/approve` | HTTP | یک approve برای هر کاربر موبایل | HTTP ۲۰۰ | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.10 |
+| 4 | کلاینت وب از gateway | `POST /api/auth/v1/qr/complete` | HTTP | همان `pairingToken` پس از approve | HTTP ۲۰۰ و بودن `id` و `phoneNumber` و `deviceId` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.11 |
+
+نظرسنجی وضعیت واحد کار این سناریو نیست و در `PT.UAS.QR.LOAD.002` است. گذردهی روی ورود وب کامل حساب می‌شود.
+
+## 8. Test Data
+
+| موجودیت | حجم | کاردینالیتی | مبدأ مقدار | یکتا به‌ازای کاربر مجازی | پیش‌ساخته یا داخل تست |
+| --- | --- | --- | --- | --- | --- |
+| کاربر موبایل و access token | برابر تعداد ورود وب | یک approve برای هر کاربر | ورود OTP در آماده‌سازی | بله | پیش از پنجره |
+| `pairingToken` | یکی در هر ورود وب | سرویس می‌سازد | پاسخ `qr/request` | بله، برای هر ورود وب | داخل تست |
+| کد OTP آماده‌سازی | یک مقدار | کد ثابت تیم QA | خارج از مخزن | خیر | خارج از مخزن |
+
+تعداد ورود وب `DECISION_REQUIRED` است.
+
+## 9. Load Profile
+
+| فیلد | مقدار |
+| --- | --- |
+| Workload model | DECISION_REQUIRED: مدل closed یا open برای ورود وب کامل |
+| Virtual users / concurrency | DECISION_REQUIRED: تعداد ورود وب همزمان |
+| Arrival rate | DECISION_REQUIRED: نرخ ورود اگر مدل open باشد؛ اگر closed باشد و pacing جدا از Think time لازم نباشد not applicable |
+| Ramp-up | DECISION_REQUIRED: مدت و شکل رسیدن به بار هدف |
+| Steady state | DECISION_REQUIRED: مدت پنجرهٔ اندازه‌گیری |
+| Ramp-down | not applicable — برگشت از بار سؤال این سناریو نیست |
+| Think time | DECISION_REQUIRED: فاصلهٔ گام‌های یک ورود، خارج از Latency، و چنان که کل دنباله داخل TTL توکن QR بماند |
+| Data mix | not applicable — یک کلاس ورود وب |
+| Stop condition | DECISION_REQUIRED: آستانهٔ خطایی که اجرا را زود متوقف می‌کند |
+
+TTL توکن QR در develop برابر ۲۰۰ ثانیه است. SOURCE: config.develop.yaml | version: unversioned | auth.qr_expire_seconds. سقف دستگاه ثانویه در develop برابر ۲ است و این سناریو با یک approve برای هر کاربر موبایل آن شاخه را هدف نمی‌گیرد. SOURCE: config.develop.yaml | version: unversioned | auth.qr_max_secondary_devices
+
+## 10. Expected Behavior
+
+### رفتار مستند محصول
+
+`qr/anon-token` و `qr/request` بدون احراز، ۲۰۰ و یک توکن تازه می‌دهند. approve با هویت موبایل توکن `pending` را `approved` می‌کند و ۲۰۰ با `data` خالی می‌دهد. complete پس از approve کوکی نشست وب را می‌گذارد و ۲۰۰ با `id` و `phoneNumber` و `deviceId` می‌دهد. خطاهای use case این چهار مسیر، به‌جز نقش نادرست approve که ۴۰۱ است، در سند به ۴۰۰ یا ۵۰۰ نگاشت شده‌اند. این سناریو فقط مسیر ۲۰۰ را موفقیت می‌داند.
+
+SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.7، §4.8، §4.10، §4.11
+
+### شرط قبولی این تست
+
+ورود وب ناموفق است اگر هر یک از چهار پاسخ وضعیت غیر از ۲۰۰ بدهد، timeout شود، اتصال قطع شود، یا بدنهٔ complete فیلدهای بالا را نداشته باشد. ۴۰۰ مربوط به دستگاه signal-keys هم ناموفق شمرده می‌شود؛ این سناریو آن شاخه را تفسیر یا جدا نمی‌کند.
+
+## 11. Performance Metrics
+
+| شاخص | تعریف در این سناریو | پنجره |
+| --- | --- | --- |
+| Throughput | تعداد ورودهای وب کامل موفق در ثانیه | steady state |
+| Latency | زمان از آغاز `qr/anon-token` تا پاسخ `qr/complete`، بدون Think time بین گام‌ها. p50، p95، p99، و max | steady state |
+| Error rate | ورودهای وب ناموفق تقسیم بر ورودهای شروع‌شده | steady state |
+| Saturation | DECISION_REQUIRED: منبع سیگنال اشباع | steady state |
+
+## 12. Success Criteria
+
+- Throughput: DECISION_REQUIRED: آستانهٔ گذردهی ورود وب و واحد آن
+- Latency p95: DECISION_REQUIRED: آستانهٔ p95 و واحد آن
+- Latency p99: DECISION_REQUIRED: آستانهٔ p99 و واحد آن
+- Error rate: DECISION_REQUIRED: آستانهٔ نرخ خطا
+- Saturation: DECISION_REQUIRED: سیگنال اشباع و آستانهٔ آن
+- صحت زیر بار: not applicable — اثر قابل‌سنجش این فاز همان نشانهٔ موفقیت HTTP است و در Error rate شمرده می‌شود
+
+## 13. Dependencies
+
+| وابستگی | نقش در مسیر | مرز |
+| --- | --- | --- |
+| user-auth-service | تحت آزمون | داخل اندازه‌گیری |
+| gateway | ورود تماس و اعتبارسنجی access token در approve | داخل اندازه‌گیری |
+| Redis | توکن ناشناس و حالت QR | داخل اندازه‌گیری |
+| PostgreSQL Primary | صدور نشست وب در complete | داخل اندازه‌گیری |
+| signal-keys-service | approve داخل سرویس `CountUserDevices` را صدا می‌زند | حاضر و خارج از نتیجه‌گیری — باید چنان پاسخ دهد که HTTP برابر ۲۰۰ شود؛ ظرفیت خودش سؤال این سناریو نیست |
+| Kafka | complete در سند رویداد ورود منتشر نمی‌کند | حذف شده |
+
+SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10 و §4.11
+
+## 14. Cleanup
+
+| مورد | اقدام | در صورت شکست پاک‌سازی |
+| --- | --- | --- |
+| کاربر موبایل، نشست وب، و توکن QR | کاربر و نشست از API این فاز حذف نمی‌شوند. توکن QR با TTL یا پس از complete از Redis می‌رود. اجرای بعدی کاربر و توکن تازه می‌سازد | گزارش شود؛ نتیجهٔ عملکرد را باطل نمی‌کند |
+
+## 15. Implementation Notes
+
+- ساخت کاربر موبایل کار زمینه‌ای است و داخل Latency ورود وب نیست.
+- نام هدر یا کوکی access token تا بسته شدن `Q.UAS.001` در اسکریپت نوشته نمی‌شود.
+- یک کاربر موبایل بیش از یک approve در این اجرا نمی‌زند.
+- Think time خارج از Latency است.
+- اسکریپت هنوز ساخته نشده است. `D-101` باز است.
+
+## تاریخچه
+
+| تاریخ | ارجاع | شرح |
+| --- | --- | --- |
+| 2026-11-08 | — | ثبت اولیه |

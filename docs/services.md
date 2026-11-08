@@ -6,6 +6,6 @@
 
 | Prefix | Slug | نام سرویس | وضعیت | مستندات منبع | یادداشت |
 | --- | --- | --- | --- | --- | --- |
-| UAS | user-auth-service | user-auth-service | active | [`ARCHITECTURE.md`](../services/user-auth-service/source/ARCHITECTURE.md)، [`REST_API.md`](../services/user-auth-service/source/REST_API.md)؛ هر دو `version: unversioned` | پوشه از قالب ساخته شده. تحلیل Business شروع نشده |
+| UAS | user-auth-service | user-auth-service | active | [`source/`](../services/user-auth-service/source/)؛ سندها `version: unversioned` | سناریوها در [`scenario-index.md`](../services/user-auth-service/scenario-index.md) نوشته شده‌اند و تا ورود عدد بار `blocked` هستند |
 
 وضعیت سرویس: `active` وقتی پوشه‌اش از روی قالب ساخته شده، یا `reserved` وقتی فقط پیشوند نگه داشته شده و تحلیل شروع نشده است.

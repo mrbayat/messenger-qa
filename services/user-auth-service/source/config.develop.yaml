@@ -1,0 +1,116 @@
+server:
+  internal_port: 80
+  host: 0.0.0.0
+  run_mode: release
+
+identity:
+  service_name: user-auth-service
+  environment: develop
+
+otel:
+  service_name: user-auth-service
+  namespace: messaging
+  deployment_environment: develop
+  otlp_insecure: true
+  traces_sampler_arg: 1.0
+
+redis:
+  dial_timeout: 5s
+  read_timeout: 3s
+  write_timeout: 3s
+  idle_timeout: 5m
+  pool_size: 200
+  pool_timeout: 4s
+
+kafka:
+  enabled: true
+  topic_partitions: 3
+  replication_factor: 1
+
+auth:
+  otp_expire_seconds: 120
+  anon_token_expire_minutes: 3
+  qr_expire_seconds: 200
+  qr_max_secondary_devices: 2
+  device_bootstrap_ttl_seconds: 600
+  otp_random_enabled: true
+  refresh_replay_cache_ttl_seconds: 604800
+  refresh_grace_seconds: 604800
+  refresh_token_cleanup_timeout_seconds: 50
+  refresh_token_cleanup_lock_ttl_seconds: 90
+  refresh_successor_enc_key_id: v1
+  refresh_policy: family
+  refresh_family_max_age_seconds: 15552000
+  refresh_family_abuse_threshold: 3
+  refresh_device_binding: log
+  refresh_retry_after_seconds: 5
+  jwt:
+    web:
+      access_ttl: 6h
+      refresh_ttl: 1440h
+    mobile:
+      access_ttl: 12h
+      refresh_ttl: 1440h
+
+postgres:
+  primary:
+    database: messenger_auth
+    sslmode: disable
+    max_conns: 20
+    min_conns: 5
+    max_conn_lifetime: 30m
+    max_conn_idle_time: 5m
+    health_check_period: 30s
+    connect_timeout: 5s
+  replica:
+    database: messenger_auth
+    sslmode: disable
+    max_conns: 30
+    min_conns: 5
+    max_conn_lifetime: 30m
+    max_conn_idle_time: 5m
+    health_check_period: 30s
+    connect_timeout: 5s
+  application_name: user-auth-service
+  default_query_timeout: 3s
+  default_transaction_timeout: 10s
+  log_slow_query_duration: 500ms
+  enable_query_logging: false
+  enable_pool_stats: true
+
+grpc:
+  resilience:
+    retry:
+      enabled: true
+      max_attempts: 4
+      initial_backoff: 100ms
+      max_backoff: 2s
+      backoff_multiplier: 2.0
+      jitter: full
+      per_attempt_timeout: 0s
+      retryable_codes:
+        - UNAVAILABLE
+        - DEADLINE_EXCEEDED
+    breaker:
+      enabled: true
+      failure_threshold: 5
+      success_threshold: 2
+      open_timeout: 10s
+      half_open_max_requests: 1
+      request_timeout: 0s
+      trip_codes:
+        - UNAVAILABLE
+        - DEADLINE_EXCEEDED
+        - INTERNAL
+        - UNKNOWN
+        - DATA_LOSS
+        - RESOURCE_EXHAUSTED
+  user_device:
+    host: signal-keys-service
+    port: 8090
+    timeout: 5s
+    keepalive_time: 60s
+    keepalive_timeout: 20s
+    keepalive_permit_without_stream: false
+    insecure: true
+
