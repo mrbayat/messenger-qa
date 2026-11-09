@@ -1,14 +1,14 @@
 # signal-keys-service
 
-دایرکتوری کلید عمومی برای توافق کلید ناهمگام. سند منبع زیر [`source/`](source/) است. سناریوهای این فاز در [`scenario-index.md`](scenario-index.md) فهرست شده‌اند و اسکریپت k6 همان شناسه را در [`scripts/`](scripts/) دارند.
+دایرکتوری کلید عمومی برای توافق کلید ناهمگام. سند منبع زیر [`source/`](source/) است. سناریوهای HTTP این فاز در [`scenario-index.md`](scenario-index.md) فهرست شده‌اند و اسکریپت k6 همان شناسه را در [`scripts/`](scripts/) دارند. چهار سناریوی device-admin طبق [D-107](../../docs/decisions.md) بازنشسته‌اند.
 
 | | |
 | --- | --- |
 | Slug | `signal-keys-service` |
 | Prefix | `SKS` مطابق [`docs/services.md`](../../docs/services.md) |
-| وضعیت تحلیل | سناریوی این فاز `implemented` است |
+| وضعیت تحلیل | سناریوی HTTP این فاز `implemented` است. چهار سناریوی device-admin ‏`retired` هستند |
 
-در این فاز فقط همین سرویس سنجیده می‌شود. تماس HTTP از gateway است و نشانهٔ موفقیت پاسخ HTTP است. تماس gRPC مستقیم به `UserDeviceService` است و نشانهٔ موفقیت کد `OK` به‌همراه فیلد مستند همان RPC است. انتشار Kafka در نتیجه نیست. سلامت در [`deferred.md`](deferred.md) مانده است.
+در این فاز تماس از gateway است و نشانهٔ موفقیت پاسخ HTTP است. `UserDeviceService` فقط بین سرویس‌ها صدا زده می‌شود و اسکریپت آن را مستقیم نمی‌زند. `D-107`. انتشار Kafka در نتیجه نیست. سلامت در [`deferred.md`](deferred.md) مانده است.
 
 ## مسئله و مسئولیت
 

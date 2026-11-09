@@ -35,14 +35,6 @@ export function number(name) {
   return value;
 }
 
-export function flag(name) {
-  const raw = present(name);
-  if (raw !== 'true' && raw !== 'false') {
-    throw new Error(`متغیر محیطی ${name} باید true یا false باشد`);
-  }
-  return raw === 'true';
-}
-
 export function prefix(id) {
   return id.replaceAll('.', '_');
 }
