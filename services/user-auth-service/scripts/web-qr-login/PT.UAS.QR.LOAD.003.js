@@ -1,5 +1,5 @@
-import { defineScenario } from '../../../../k6/lib/scenario.js';
-import * as work from '../../../../k6/lib/work/qr.js';
+import { defineScenario } from '../../../../k6/lib/runtime/scenario.js';
+import * as work from '../../../../k6/lib/user-auth-service/qr.js';
 
 const spec = defineScenario('PT.UAS.QR.LOAD.003', {
   prepare: work.prepareCap,

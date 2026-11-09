@@ -1,5 +1,5 @@
 import { sleep } from 'k6';
-import { required, integer } from './env.js';
+import { required, integer } from '../runtime/env.js';
 import { jwtClaims } from './ids.js';
 import {
   bearer,
@@ -9,7 +9,7 @@ import {
   post,
   resetJar,
   snippet,
-} from './http.js';
+} from '../clients/http.js';
 
 function expect(res, status, label) {
   if (!res || res.status !== status) {

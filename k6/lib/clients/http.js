@@ -1,6 +1,6 @@
 import http from 'k6/http';
-import { required } from './env.js';
-import { wireCalls } from './metrics.js';
+import { required } from '../runtime/env.js';
+import { wireCalls } from '../runtime/metrics.js';
 
 export function gatewayBase() {
   return required('GATEWAY_BASE_URL').replace(/\/$/, '');

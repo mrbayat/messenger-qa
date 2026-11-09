@@ -1,10 +1,10 @@
-import { scenarioInteger } from '../env.js';
-import { loginMobile } from '../auth.js';
-import { batch, bearer, bodyJson, emptyBody, put, resetJar, timedOut } from '../http.js';
-import { phone } from '../ids.js';
-import { signedPreKey } from '../keys.js';
-import { arrivalIndex } from '../phase.js';
-import { registerDevice } from '../signal.js';
+import { scenarioInteger } from '../runtime/env.js';
+import { loginMobile } from '../session/auth.js';
+import { batch, bearer, bodyJson, emptyBody, put, resetJar, timedOut } from '../clients/http.js';
+import { phone } from '../session/ids.js';
+import { signedPreKey } from '../signal/keys.js';
+import { arrivalIndex } from '../runtime/phase.js';
+import { registerDevice } from '../signal/device.js';
 import {
   durationOf,
   finish,
@@ -15,7 +15,7 @@ import {
   population,
   stride,
   waveItem,
-} from '../runtime.js';
+} from '../runtime/iteration.js';
 
 function registered(index, opkCount) {
   const session = loginMobile(phone(index));

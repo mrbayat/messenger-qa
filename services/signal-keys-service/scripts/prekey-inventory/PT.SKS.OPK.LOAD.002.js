@@ -1,5 +1,5 @@
-import { defineScenario } from '../../../../k6/lib/scenario.js';
-import * as work from '../../../../k6/lib/work/prekey.js';
+import { defineScenario } from '../../../../k6/lib/runtime/scenario.js';
+import * as work from '../../../../k6/lib/signal-keys-service/prekey.js';
 
 const spec = defineScenario('PT.SKS.OPK.LOAD.002', {
   prepare: work.prepareCount,

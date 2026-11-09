@@ -1,5 +1,5 @@
-import { defineScenario } from '../../../../k6/lib/scenario.js';
-import * as work from '../../../../k6/lib/work/logout.js';
+import { defineScenario } from '../../../../k6/lib/runtime/scenario.js';
+import * as work from '../../../../k6/lib/user-auth-service/logout.js';
 
 const spec = defineScenario('PT.UAS.DLO.LOAD.001', {
   prepare: work.prepareDevice,

@@ -1,5 +1,5 @@
-import { defineScenario } from '../../../../k6/lib/scenario.js';
-import * as work from '../../../../k6/lib/work/refresh.js';
+import { defineScenario } from '../../../../k6/lib/runtime/scenario.js';
+import * as work from '../../../../k6/lib/user-auth-service/refresh.js';
 
 const spec = defineScenario('PT.UAS.REF.LOAD.001', {
   prepare: work.prepareRotate,

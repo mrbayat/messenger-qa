@@ -1,9 +1,9 @@
-import { scenarioInteger } from '../env.js';
-import { loginMobile } from '../auth.js';
-import { bearer, bodyJson, get, resetJar, timedOut } from '../http.js';
-import { phone } from '../ids.js';
-import { registerDevice } from '../signal.js';
-import { closedItem, durationOf, finish, mobileOs, stride, think, vus } from '../runtime.js';
+import { scenarioInteger } from '../runtime/env.js';
+import { loginMobile } from '../session/auth.js';
+import { bearer, bodyJson, get, resetJar, timedOut } from '../clients/http.js';
+import { phone } from '../session/ids.js';
+import { registerDevice } from '../signal/device.js';
+import { closedItem, durationOf, finish, mobileOs, stride, think, vus } from '../runtime/iteration.js';
 
 export function prepare(id) {
   const count = vus(id);

@@ -1,5 +1,5 @@
-import { defineScenario } from '../../../../k6/lib/scenario.js';
-import * as work from '../../../../k6/lib/work/otp.js';
+import { defineScenario } from '../../../../k6/lib/runtime/scenario.js';
+import * as work from '../../../../k6/lib/user-auth-service/otp.js';
 
 const spec = defineScenario('PT.UAS.OTP.LOAD.003', {
   prepare: work.prepareExisting,

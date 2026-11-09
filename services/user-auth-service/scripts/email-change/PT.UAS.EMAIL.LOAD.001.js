@@ -1,5 +1,5 @@
-import { defineScenario } from '../../../../k6/lib/scenario.js';
-import * as work from '../../../../k6/lib/work/account.js';
+import { defineScenario } from '../../../../k6/lib/runtime/scenario.js';
+import * as work from '../../../../k6/lib/user-auth-service/account.js';
 
 const spec = defineScenario('PT.UAS.EMAIL.LOAD.001', {
   prepare: work.prepare,

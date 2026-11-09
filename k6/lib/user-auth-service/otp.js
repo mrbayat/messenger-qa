@@ -1,8 +1,8 @@
-import { required, scenarioInteger } from '../env.js';
-import { loginMobile, waitForFreshOtp } from '../auth.js';
-import { bearer, bodyJson, post, resetJar, timedOut } from '../http.js';
-import { phone } from '../ids.js';
-import { registerDevice } from '../signal.js';
+import { required, scenarioInteger } from '../runtime/env.js';
+import { loginMobile, waitForFreshOtp } from '../session/auth.js';
+import { bearer, bodyJson, post, resetJar, timedOut } from '../clients/http.js';
+import { phone } from '../session/ids.js';
+import { registerDevice } from '../signal/device.js';
 import {
   closedItem,
   durationOf,
@@ -13,7 +13,7 @@ import {
   stride,
   think,
   vus,
-} from '../runtime.js';
+} from '../runtime/iteration.js';
 
 function freshPhones(count) {
   const items = [];
