@@ -1,5 +1,5 @@
-import { scenarioInteger } from '../env.js';
-import { loginMobile, loginWeb } from '../auth.js';
+import { scenarioInteger } from '../runtime/env.js';
+import { loginMobile, loginWeb } from '../session/auth.js';
 import {
   bearer,
   cookieCleared,
@@ -8,10 +8,10 @@ import {
   resetJar,
   timedOut,
   webCookies,
-} from '../http.js';
-import { phone } from '../ids.js';
-import { registerDevice } from '../signal.js';
-import { durationOf, finish, openItem, population, stride } from '../runtime.js';
+} from '../clients/http.js';
+import { phone } from '../session/ids.js';
+import { registerDevice } from '../signal/device.js';
+import { durationOf, finish, openItem, population, stride } from '../runtime/iteration.js';
 
 function registeredWeb(index, opkCount) {
   const mobile = loginMobile(phone(index));

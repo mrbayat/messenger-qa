@@ -1,9 +1,9 @@
-import { scenarioInteger } from '../env.js';
-import { loginMobile } from '../auth.js';
-import { batch, bearer, bodyJson, get, resetJar, timedOut } from '../http.js';
-import { phone } from '../ids.js';
-import { oneTimePreKeys } from '../keys.js';
-import { registerDevice, replenish, waitForCount } from '../signal.js';
+import { scenarioInteger } from '../runtime/env.js';
+import { loginMobile } from '../session/auth.js';
+import { batch, bearer, bodyJson, get, resetJar, timedOut } from '../clients/http.js';
+import { phone } from '../session/ids.js';
+import { oneTimePreKeys } from '../signal/keys.js';
+import { registerDevice, replenish, waitForCount } from '../signal/device.js';
 import {
   closedItem,
   durationOf,
@@ -16,7 +16,7 @@ import {
   think,
   vus,
   waveItem,
-} from '../runtime.js';
+} from '../runtime/iteration.js';
 
 const seen = {};
 

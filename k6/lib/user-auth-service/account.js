@@ -1,8 +1,8 @@
-import { loginMobile } from '../auth.js';
-import { bearer, bodyJson, post, resetJar, timedOut } from '../http.js';
-import { emailAddress, phone } from '../ids.js';
-import { closedItem, durationOf, finish, loopStep, think, vus } from '../runtime.js';
-import { vuIndex } from '../phase.js';
+import { loginMobile } from '../session/auth.js';
+import { bearer, bodyJson, post, resetJar, timedOut } from '../clients/http.js';
+import { emailAddress, phone } from '../session/ids.js';
+import { closedItem, durationOf, finish, loopStep, think, vus } from '../runtime/iteration.js';
+import { vuIndex } from '../runtime/phase.js';
 
 export function prepare(id) {
   const items = [];

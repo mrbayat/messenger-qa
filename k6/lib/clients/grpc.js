@@ -1,7 +1,7 @@
 import { sleep } from 'k6';
 import grpc from 'k6/net/grpc';
-import { flag, required } from './env.js';
-import { wireCalls } from './metrics.js';
+import { flag, required } from '../runtime/env.js';
+import { wireCalls } from '../runtime/metrics.js';
 
 const client = new grpc.Client();
 client.load(['../../../../k6/proto'], 'user_device.proto');

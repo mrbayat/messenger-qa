@@ -1,5 +1,5 @@
-import { defineScenario } from '../../../../k6/lib/scenario.js';
-import * as work from '../../../../k6/lib/work/peer.js';
+import { defineScenario } from '../../../../k6/lib/runtime/scenario.js';
+import * as work from '../../../../k6/lib/signal-keys-service/peer.js';
 
 const spec = defineScenario('PT.SKS.PEER.LOAD.001', {
   prepare: work.prepare,

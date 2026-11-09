@@ -1,10 +1,10 @@
-import { scenarioInteger } from '../env.js';
-import { loginMobile } from '../auth.js';
-import { bearer, bodyJson, put, resetJar, timedOut } from '../http.js';
-import { displayName, phone } from '../ids.js';
-import { registerDevice } from '../signal.js';
-import { vuIndex } from '../phase.js';
-import { closedItem, durationOf, finish, loopStep, mobileOs, stride, think, vus } from '../runtime.js';
+import { scenarioInteger } from '../runtime/env.js';
+import { loginMobile } from '../session/auth.js';
+import { bearer, bodyJson, put, resetJar, timedOut } from '../clients/http.js';
+import { displayName, phone } from '../session/ids.js';
+import { registerDevice } from '../signal/device.js';
+import { vuIndex } from '../runtime/phase.js';
+import { closedItem, durationOf, finish, loopStep, mobileOs, stride, think, vus } from '../runtime/iteration.js';
 
 export function prepare(id) {
   const items = [];

@@ -1,5 +1,5 @@
-import { defineScenario } from '../../../../k6/lib/scenario.js';
-import * as work from '../../../../k6/lib/work/devices.js';
+import { defineScenario } from '../../../../k6/lib/runtime/scenario.js';
+import * as work from '../../../../k6/lib/signal-keys-service/devices.js';
 
 const spec = defineScenario('PT.SKS.DEV.LOAD.002', {
   prepare: work.prepareCache,

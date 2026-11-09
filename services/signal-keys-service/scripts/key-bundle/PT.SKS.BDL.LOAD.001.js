@@ -1,5 +1,5 @@
-import { defineScenario } from '../../../../k6/lib/scenario.js';
-import * as work from '../../../../k6/lib/work/bundle.js';
+import { defineScenario } from '../../../../k6/lib/runtime/scenario.js';
+import * as work from '../../../../k6/lib/signal-keys-service/bundle.js';
 
 const spec = defineScenario('PT.SKS.BDL.LOAD.001', {
   prepare: work.prepareLoad,

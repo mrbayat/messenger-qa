@@ -1,9 +1,9 @@
-import { scenarioInteger } from '../env.js';
-import { loginMobile, loginWeb } from '../auth.js';
-import { batch, bearer, emptyBody, post, resetJar, timedOut, webCookies } from '../http.js';
-import { phone } from '../ids.js';
-import { registrationBody } from '../keys.js';
-import { arrivalIndex } from '../phase.js';
+import { scenarioInteger } from '../runtime/env.js';
+import { loginMobile, loginWeb } from '../session/auth.js';
+import { batch, bearer, emptyBody, post, resetJar, timedOut, webCookies } from '../clients/http.js';
+import { phone } from '../session/ids.js';
+import { registrationBody } from '../signal/keys.js';
+import { arrivalIndex } from '../runtime/phase.js';
 import {
   durationOf,
   finish,
@@ -14,7 +14,7 @@ import {
   population,
   stride,
   waveItem,
-} from '../runtime.js';
+} from '../runtime/iteration.js';
 
 function authParams(session) {
   if (session.kind === 'web') {

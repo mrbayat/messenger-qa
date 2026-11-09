@@ -1,5 +1,5 @@
-import { defineScenario } from '../../../../k6/lib/scenario.js';
-import * as work from '../../../../k6/lib/work/label.js';
+import { defineScenario } from '../../../../k6/lib/runtime/scenario.js';
+import * as work from '../../../../k6/lib/signal-keys-service/label.js';
 
 const spec = defineScenario('PT.SKS.LBL.LOAD.001', {
   prepare: work.prepare,

@@ -1,5 +1,5 @@
-import { defineScenario } from '../../../../k6/lib/scenario.js';
-import * as work from '../../../../k6/lib/work/signed.js';
+import { defineScenario } from '../../../../k6/lib/runtime/scenario.js';
+import * as work from '../../../../k6/lib/signal-keys-service/signed.js';
 
 const spec = defineScenario('PT.SKS.SPK.STRESS.001', {
   prepare: work.prepareStress,

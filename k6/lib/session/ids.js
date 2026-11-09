@@ -1,5 +1,5 @@
 import encoding from 'k6/encoding';
-import { integer, required } from './env.js';
+import { integer, required } from '../runtime/env.js';
 
 export function phone(index) {
   const base = integer('PHONE_BASE');

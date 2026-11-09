@@ -1,6 +1,6 @@
 import crypto from 'k6/crypto';
 import encoding from 'k6/encoding';
-import { integer, required } from './env.js';
+import { integer, required } from '../runtime/env.js';
 
 function b64(size) {
   return encoding.b64encode(crypto.randomBytes(size));

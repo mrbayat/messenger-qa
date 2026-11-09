@@ -1,6 +1,6 @@
 import { sleep } from 'k6';
-import { integer } from './env.js';
-import { bearer, bodyJson, emptyBody, get, post, resetJar, snippet, webCookies } from './http.js';
+import { integer } from '../runtime/env.js';
+import { bearer, bodyJson, emptyBody, get, post, resetJar, snippet, webCookies } from '../clients/http.js';
 import { registrationBody } from './keys.js';
 
 function authOf(session) {

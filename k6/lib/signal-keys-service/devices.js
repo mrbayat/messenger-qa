@@ -1,7 +1,7 @@
-import { scenarioInteger } from '../env.js';
-import { loginMobile, loginWeb } from '../auth.js';
-import { phone } from '../ids.js';
-import { registerDevice } from '../signal.js';
+import { scenarioInteger } from '../runtime/env.js';
+import { loginMobile, loginWeb } from '../session/auth.js';
+import { phone } from '../session/ids.js';
+import { registerDevice } from '../signal/device.js';
 import {
   cacheUserDevices,
   countUserDevices,
@@ -12,7 +12,7 @@ import {
   ok,
   sameMembers,
   waitForDeviceCount,
-} from '../grpc.js';
+} from '../clients/grpc.js';
 import {
   closedItem,
   finish,
@@ -22,7 +22,7 @@ import {
   stride,
   think,
   vus,
-} from '../runtime.js';
+} from '../runtime/iteration.js';
 
 function pair(index, opkCount) {
   const mobile = loginMobile(phone(index));

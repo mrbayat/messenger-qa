@@ -1,5 +1,5 @@
-import { scenarioInteger } from '../env.js';
-import { loginMobile, loginWeb, requestPairing } from '../auth.js';
+import { scenarioInteger } from '../runtime/env.js';
+import { loginMobile, loginWeb, requestPairing } from '../session/auth.js';
 import {
   bearer,
   bodyJson,
@@ -9,9 +9,9 @@ import {
   post,
   resetJar,
   timedOut,
-} from '../http.js';
-import { phone } from '../ids.js';
-import { registerDevice } from '../signal.js';
+} from '../clients/http.js';
+import { phone } from '../session/ids.js';
+import { registerDevice } from '../signal/device.js';
 import {
   closedItem,
   durationOf,
@@ -22,7 +22,7 @@ import {
   stride,
   think,
   vus,
-} from '../runtime.js';
+} from '../runtime/iteration.js';
 
 export function prepareWebLogin(id) {
   const items = [];
