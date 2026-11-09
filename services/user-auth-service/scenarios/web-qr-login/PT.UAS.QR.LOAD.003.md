@@ -110,7 +110,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §1.2 
 | user-auth-service | تحت آزمون | داخل اندازه‌گیری |
 | gateway | ورود تماس و اعتبارسنجی Bearer در approve | داخل اندازه‌گیری |
 | Redis کاربر | ساخت توکن و خواندن status | داخل اندازه‌گیری |
-| signal-keys-service | `CountUserDevices` همگام داخل approve، خواندن از Replica | داخل اندازه‌گیری — کندی‌اش داخل Latency همین approve است. سقف خود این RPC سؤال `PT.SKS.DEV.LOAD.001` است |
+| signal-keys-service | `CountUserDevices` همگام داخل approve، خواندن از Replica | داخل اندازه‌گیری — کندی‌اش داخل Latency همین approve است. اجراکننده این RPC را مستقیم نمی‌زند. `D-107` |
 | PostgreSQL Primary کاربر | در این شاخه نشست نوشته نمی‌شود | حذف شده — approve ناموفق Redis را approved نمی‌کند و complete صدا زده نمی‌شود |
 | Kafka | approve رویداد ورود منتشر نمی‌کند | حذف شده |
 
@@ -140,3 +140,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 | 2026-11-08 | Q.UAS.004 | ترتیب کلاینت با FLOWS یکی است. منبع شمار دستگاه REST ماند |
 | 2026-11-08 | D-101 | ابزار k6 پذیرفته شد. اسکریپت هنوز نوشته نشده است |
 | 2026-11-08 | D-101 | اسکریپت k6 همین شناسه اضافه شد و عدد اجرا از env می‌آید |
+| 2026-11-09 | D-107 | ارجاع به اسکریپت مستقیم `CountUserDevices` برداشته شد. زمان RPC داخل همین approve می‌ماند |
