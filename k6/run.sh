@@ -25,24 +25,38 @@ export K6_SCENARIO_ID="$scenario"
 summary="${SUMMARY_DIR:-k6-results}"
 mkdir -p "$summary"
 
+saturation_enabled="${SATURATION_ENABLED:-true}"
+case "$saturation_enabled" in
+  true|false) ;;
+  *)
+    echo "SATURATION_ENABLED باید true یا false باشد" >&2
+    exit 2
+    ;;
+esac
+
 script="$(find services -path '*/scripts/*' -name "${scenario}.js" -print -quit)"
 if [[ -z "$script" ]]; then
   echo "اسکریپت ${scenario} پیدا نشد" >&2
   exit 2
 fi
 
-python3 k6/saturation.py &
-sampler=$!
-trap 'kill "$sampler" 2>/dev/null || true' EXIT
+sampler=""
+if [[ "$saturation_enabled" == "true" ]]; then
+  python3 k6/saturation.py &
+  sampler=$!
+  trap 'kill "$sampler" 2>/dev/null || true' EXIT
 
-if ! kill -0 "$sampler" 2>/dev/null; then
-  wait "$sampler"
-  exit $?
-fi
-sleep 1
-if ! kill -0 "$sampler" 2>/dev/null; then
-  wait "$sampler"
-  exit $?
+  if ! kill -0 "$sampler" 2>/dev/null; then
+    wait "$sampler"
+    exit $?
+  fi
+  sleep 1
+  if ! kill -0 "$sampler" 2>/dev/null; then
+    wait "$sampler"
+    exit $?
+  fi
+else
+  echo "نمونه‌گیر اشباع خاموش است؛ نتیجه فقط از k6 است" >&2
 fi
 
 set +e
@@ -50,17 +64,17 @@ k6 run --include-system-env-vars "$script"
 k6_status=$?
 set -e
 
-kill "$sampler" 2>/dev/null || true
-set +e
-wait "$sampler"
-sampler_status=$?
-set -e
-trap - EXIT
+sampler_status=0
+if [[ -n "$sampler" ]]; then
+  kill "$sampler" 2>/dev/null || true
+  set +e
+  wait "$sampler"
+  sampler_status=$?
+  set -e
+  trap - EXIT
+fi
 
 if [[ "$k6_status" -ne 0 ]]; then
   exit "$k6_status"
 fi
-if [[ "$sampler_status" -ne 0 ]]; then
-  exit "$sampler_status"
-fi
-exit 0
+exit "$sampler_status"
