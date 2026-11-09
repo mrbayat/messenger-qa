@@ -102,7 +102,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2�
 | Kafka | رویداد ورود و مصرف job | غیرهمگام برای رویداد دامنه | SOURCE: Kafka topics — user-auth-service \| version: unversioned \| رفتار publish |
 | signal-keys-service | شمارش دستگاه در approve، و حذف دستگاه در ورود مجدد و خروج | همگام gRPC | SOURCE: User Auth Service — Architecture Documentation \| version: unversioned \| §5.2 |
 
-کندی Kafka به نتیجهٔ عملکرد نسبت داده نمی‌شود. کندی signal-keys در `PT.UAS.OTP.LOAD.003`، `PT.UAS.QR.LOAD.003`، `PT.UAS.DLO.LOAD.001` و `PT.UAS.WLO.LOAD.001` داخل Latency است، چون `DeleteUser`، `CountUserDevices` و `LogoutWebDevice` پیش از پاسخ HTTP برمی‌گردند. مرز هر سناریو در Dependencies همان فایل است.
+کندی Kafka به نتیجهٔ عملکرد نسبت داده نمی‌شود. کندی signal-keys در `PT.UAS.OTP.LOAD.003`، `PT.UAS.QR.LOAD.003`، `PT.UAS.DLO.LOAD.001` و `PT.UAS.WLO.LOAD.001` داخل Latency است، چون `DeleteUser`، `CountUserDevices` و `LogoutWebDevice` پیش از پاسخ HTTP برمی‌گردند. اجراکننده این RPCها را مستقیم نمی‌زند. `D-107` مرز هر سناریو در Dependencies همان فایل است.
 
 ## قواعد Business مؤثر بر بار
 

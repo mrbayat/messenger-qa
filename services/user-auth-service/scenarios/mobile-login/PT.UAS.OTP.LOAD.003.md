@@ -16,7 +16,7 @@
 
 بازیگر کلاینت موبایل است و از gateway به user-auth-service می‌رسد. واحد کار یک ورود کامل است: `otp/send` و سپس `otp/verify` برای همان شماره. شماره در شروع پنجره در `users` هست و دقیقاً یک دستگاه ثبت‌شده در signal-keys دارد. verify این شماره شاخهٔ کاربر تازه را اجرا نمی‌کند. هر شماره در پنجره یک‌بار وارد می‌شود. تکرار همان شماره بعد از موفقیت، دوباره کاربر موجود است، ولی دستگاهش دیگر نیست و کلاس این سناریو را عوض می‌کند. کد OTP خارج از مخزن است و در این فایل نوشته نمی‌شود.
 
-ورود اول بدون حساب سؤال `PT.UAS.OTP.LOAD.001` است. خودِ RPC حذف دستگاه سؤال `PT.SKS.DEV.LOAD.004` است.
+ورود اول بدون حساب سؤال `PT.UAS.OTP.LOAD.001` است. خودِ RPC را اجراکننده صدا نمی‌زند. `D-107`
 
 ## 5. Preconditions
 
@@ -107,7 +107,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2 
 | Redis کاربر | نگهداری OTP | داخل اندازه‌گیری |
 | PostgreSQL Replica کاربر | پیدا کردن کاربر موجود | داخل اندازه‌گیری |
 | PostgreSQL Primary کاربر | پاک کردن نشست قبلی و ساخت نشست تازه | داخل اندازه‌گیری |
-| signal-keys-service | `DeleteUser` همگام، پیش از صدور توکن | داخل اندازه‌گیری — کندی‌اش داخل Latency همین verify است. سقف خود این RPC سؤال `PT.SKS.DEV.LOAD.004` است |
+| signal-keys-service | `DeleteUser` همگام، پیش از صدور توکن | داخل اندازه‌گیری — کندی‌اش داخل Latency همین verify است. اجراکننده این RPC را مستقیم نمی‌زند. `D-107` |
 | Kafka | `user.logged_out` و، اگر فهرستی برگشته باشد، `user.sessions.logout_requested` | حاضر و خارج از نتیجه‌گیری — شکست انتشار HTTP را ناموفق نمی‌کند و این سناریو آن را نمی‌خواند |
 
 SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.3؛ SOURCE: User Auth Service — Architecture Documentation | version: unversioned | §5.2؛ SOURCE: Kafka topics — user-auth-service | version: unversioned | رفتار publish
@@ -139,3 +139,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.3�
 | 2026-11-08 | D-102 | نام محیط `qa` نوشته شد |
 | 2026-11-08 | D-104 | کد OTP در env سرویس روی qa است و داخل مخزن نیست |
 | 2026-11-08 | D-101 | اسکریپت k6 همین شناسه اضافه شد و عدد اجرا از env می‌آید |
+| 2026-11-09 | D-107 | ارجاع به اسکریپت مستقیم `DeleteUser` برداشته شد. زمان RPC داخل همین verify می‌ماند |

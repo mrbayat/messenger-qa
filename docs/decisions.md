@@ -17,6 +17,7 @@
 | D-101 | ابزار اجرای بار k6 است. اسکریپت زیر `scripts/<capability-slug>/` با پسوند `.js` و با شناسهٔ همان سناریو ساخته می‌شود. جزئیات زیر همین شناسه است | accepted | 2026-11-08 |
 | D-102 | محیط اجرا `qa` است. این محیط فقط برای تیم QA است و کاربر واقعی ندارد. جزئیات زیر همین شناسه است | accepted | 2026-11-08 |
 | D-104 | توکن کاربر مجازی از ورود واقعی می‌آید. کد OTP در env سرویس روی `qa` است و در این مخزن نوشته نمی‌شود. جزئیات زیر همین شناسه است | accepted | 2026-11-08 |
+| D-107 | `UserDeviceService` فقط بین سرویس‌هاست. اجراکنندهٔ QA آن را مستقیم نمی‌زند و چهار سناریوی `PT.SKS.DEV.*` بازنشسته‌اند. جزئیات زیر همین شناسه است | accepted | 2026-11-09 |
 
 ## D-106 — پیش‌فرض بار فاز ۱
 
@@ -97,7 +98,7 @@ Redis، اگر سیگنال سناریو Redis باشد: فیلد `connected_cli
 | signal-keys Replica | ۴۰ | `<= 32` |
 | signal-keys Redis | ۵۰ | `<= 40` |
 
-مسیر نوشتنی Primary را می‌سنجد. مسیر خواندنی Replica را. `PT.UAS.OTP.LOAD.002` و `PT.UAS.QR.LOAD.002` فقط Redis را، چون مسیر داغشان PostgreSQL نیست. `PT.UAS.OTP.LOAD.001` و `PT.UAS.QR.LOAD.001` هم Primary و هم Redis را. `PT.UAS.OTP.LOAD.003` هم Primary و Redis خود user-auth را می‌سنجد و هم Primary و Redis سیگنال‌کی را، چون `DeleteUser` پیش از پاسخ HTTP برمی‌گردد. `PT.UAS.QR.LOAD.003` Redis کاربر و Replica سیگنال‌کی را می‌سنجد، چون رد شدن approve نشست نمی‌نویسد و `CountUserDevices` از Replica خوانده می‌شود. `PT.UAS.DLO.LOAD.001` و `PT.UAS.WLO.LOAD.001` هم Primary کاربر را می‌سنجند و هم Primary و Redis سیگنال‌کی را، چون `LogoutWebDevice` پیش از پاسخ HTTP برمی‌گردد و شکست Redis بعد از commit پاسخ را ناموفق می‌کند. `PT.SKS.DEV.LOAD.002` هم Replica و هم Redis را. ثبت، برچسب، خروج وب، و حذف کاربر در signal-keys هم Primary و هم Redis را، چون شکست Redis بعد از commit پاسخ را ناموفق می‌کند. `PT.UAS.REF.STRESS.001` علاوه بر Primary، در هر موج شمار نشست‌های `wait_event_type = 'Lock'` را می‌خواند و آستانه‌اش `<= 10` است، برابر عرض موج.
+مسیر نوشتنی Primary را می‌سنجد. مسیر خواندنی Replica را. `PT.UAS.OTP.LOAD.002` و `PT.UAS.QR.LOAD.002` فقط Redis را، چون مسیر داغشان PostgreSQL نیست. `PT.UAS.OTP.LOAD.001` و `PT.UAS.QR.LOAD.001` هم Primary و هم Redis را. `PT.UAS.OTP.LOAD.003` هم Primary و Redis خود user-auth را می‌سنجد و هم Primary و Redis سیگنال‌کی را، چون `DeleteUser` پیش از پاسخ HTTP برمی‌گردد. `PT.UAS.QR.LOAD.003` Redis کاربر و Replica سیگنال‌کی را می‌سنجد، چون رد شدن approve نشست نمی‌نویسد و `CountUserDevices` از Replica خوانده می‌شود. `PT.UAS.DLO.LOAD.001` و `PT.UAS.WLO.LOAD.001` هم Primary کاربر را می‌سنجند و هم Primary و Redis سیگنال‌کی را، چون `LogoutWebDevice` پیش از پاسخ HTTP برمی‌گردد و شکست Redis بعد از commit پاسخ را ناموفق می‌کند. ثبت، برچسب، و بقیهٔ مسیرهای HTTP سیگنال‌کی هم Primary و هم Redis را می‌سنجند، چون شکست Redis بعد از commit پاسخ را ناموفق می‌کند. `PT.UAS.REF.STRESS.001` علاوه بر Primary، در هر موج شمار نشست‌های `wait_event_type = 'Lock'` را می‌خواند و آستانه‌اش `<= 10` است، برابر عرض موج.
 
 رشد ردیف در دو سناریوی soak شمرده و کنار گزارش نوشته می‌شود. آستانهٔ قبولی ندارد، چون سند سقف نگهداری نداده است.
 
@@ -124,6 +125,21 @@ services/<service-slug>/scripts/<capability-slug>/PT.<SCOPE>.<CAPABILITY>.<TYPE>
 توکن از ورود واقعی می‌آید تا مسیر همان مسیر محصول باشد. نشست موبایل با `otp/send` و `otp/verify` ساخته می‌شود. نشست وب، جایی که سناریو آن را لازم دارد، با جریان QR ساخته می‌شود. موبایل بعد از آن `Authorization: Bearer <accessToken>` می‌فرستد و وب کوکی‌های `accessToken` و `refreshToken` را. `Q.UAS.001`
 
 مقدار `otpCode` را تیم QA در env سرویس روی محیط `qa` می‌گذارد. این مقدار در مخزن نوشته نمی‌شود. اجرای k6 همان مقدار را از env اجراکننده می‌خواند.
+
+## D-107 — gRPC دستگاه فقط داخلی است
+
+`UserDeviceService` در signal-keys قرارداد داخلی سرویس‌هاست. gateway آن را به کلاینت نمی‌دهد و پورت gRPC از ماشین QA دیده نمی‌شود. اجراکنندهٔ این مخزن فقط HTTP در gateway را می‌زند و سقف ۵۰۰ درخواست D-106 روی همین درخواست‌ها حساب می‌شود. proto، کلید `x-api-key`، و آدرس پورت gRPC در اسکریپت و در `.env` نمی‌آیند.
+
+چهار سناریویی که خودِ RPC را واحد کار گرفته بودند `retired` هستند. شناسه‌شان آزاد نیست. پروفایل بارشان در D-106 می‌ماند تا تاریخچهٔ مشخصات گم نشود، ولی اسکریپتی برایشان اجرا نمی‌شود.
+
+| RPC | کسی که در محصول صدا می‌زند | جایی که همین اثر از gateway سنجیده می‌شود |
+| --- | --- | --- |
+| `CountUserDevices` | user-auth، داخل approve | `PT.UAS.QR.LOAD.003` و مسیر ۲۰۰ در `PT.UAS.QR.LOAD.001` |
+| `LogoutWebDevice` | user-auth، داخل خروج دستگاه و خروج وب | `PT.UAS.DLO.LOAD.001` و `PT.UAS.WLO.LOAD.001` |
+| `DeleteUser` | user-auth، داخل verify کاربر موجود | `PT.UAS.OTP.LOAD.003` |
+| `CacheUserDevices` | سرویس‌های داخلی دیگر، نه user-auth و نه HTTP سیگنال‌کی | از gateway مسیری ندارد |
+
+SOURCE: User Auth Service — Architecture Documentation | version: unversioned | §5.2؛ SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §15
 
 ## باز
 
