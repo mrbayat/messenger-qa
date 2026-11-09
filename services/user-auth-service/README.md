@@ -1,12 +1,12 @@
 # user-auth-service
 
-مرجع هویت کاربر و چرخهٔ نشست در پیام‌رسان. سند منبع زیر [`source/`](source/) است. سناریوهای این فاز در [`scenario-index.md`](scenario-index.md) فهرست شده‌اند و با پیش‌فرض [D-106](../../docs/decisions.md) وضعیت `ready` دارند.
+مرجع هویت کاربر و چرخهٔ نشست در پیام‌رسان. سند منبع زیر [`source/`](source/) است. سناریوهای این فاز در [`scenario-index.md`](scenario-index.md) فهرست شده‌اند و اسکریپت k6 همان شناسه را در [`scripts/`](scripts/) دارند.
 
 | | |
 | --- | --- |
 | Slug | `user-auth-service` |
 | Prefix | `UAS` مطابق [`docs/services.md`](../../docs/services.md) |
-| وضعیت تحلیل | سناریوی این فاز `ready` است |
+| وضعیت تحلیل | سناریوی این فاز `implemented` است |
 
 در این فاز فقط همین سرویس، و فقط از روی پاسخ HTTP، سنجیده می‌شود. ورود مجدد کاربر موجود در `PT.UAS.OTP.LOAD.003` است. رد شدن approve روی سقف دستگاه ثانویه در `PT.UAS.QR.LOAD.003` است. خروج یک دستگاه در `PT.UAS.DLO.LOAD.001` و خروج نشست وب در `PT.UAS.WLO.LOAD.001` است. job پاکسازی در [`deferred.md`](deferred.md) برای بازگشت بعدی فهرست شده است.
 

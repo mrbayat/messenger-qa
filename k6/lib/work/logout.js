@@ -1,0 +1,72 @@
+import { scenarioInteger } from '../env.js';
+import { loginMobile, loginWeb } from '../auth.js';
+import {
+  bearer,
+  cookieCleared,
+  dataEmpty,
+  post,
+  resetJar,
+  timedOut,
+  webCookies,
+} from '../http.js';
+import { phone } from '../ids.js';
+import { registerDevice } from '../signal.js';
+import { durationOf, finish, openItem, population, stride } from '../runtime.js';
+
+function registeredWeb(index, opkCount) {
+  const mobile = loginMobile(phone(index));
+  const web = loginWeb(mobile, true);
+  const gap = stride();
+  const seed = index * gap;
+  registerDevice(web, 'Web', {
+    registration: seed + 1,
+    signed: seed,
+    opkStart: seed + 1,
+    opkCount,
+  });
+  return { mobile, web };
+}
+
+export function prepareDevice(id) {
+  const opkCount = scenarioInteger(id, 'PREP_OPK_COUNT');
+  const items = [];
+  const count = population(id);
+  for (let index = 0; index < count; index += 1) {
+    const pair = registeredWeb(index, opkCount);
+    items.push({ bearer: pair.mobile, deviceId: pair.web.deviceId });
+  }
+  return { items };
+}
+
+export function device(id, data) {
+  const item = openItem(id, data);
+  if (!item) {
+    return;
+  }
+  resetJar();
+  const res = post('/api/auth/v1/devices/logout', { deviceId: item.deviceId }, bearer(item.bearer), true);
+  const ok = Boolean(res) && res.status === 200 && dataEmpty(res);
+  finish(id, durationOf(res), ok, timedOut(res));
+}
+
+export function prepareWeb(id) {
+  const opkCount = scenarioInteger(id, 'PREP_OPK_COUNT');
+  const items = [];
+  const count = population(id);
+  for (let index = 0; index < count; index += 1) {
+    items.push(registeredWeb(index, opkCount).web);
+  }
+  return { items };
+}
+
+export function web(id, data) {
+  const session = openItem(id, data);
+  if (!session) {
+    return;
+  }
+  resetJar();
+  const res = post('/api/auth/v1/web/logout', null, webCookies(session), true);
+  const cleared = cookieCleared(res, 'accessToken') && cookieCleared(res, 'refreshToken');
+  const ok = Boolean(res) && res.status === 200 && dataEmpty(res) && cleared;
+  finish(id, durationOf(res), ok, timedOut(res));
+}

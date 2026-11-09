@@ -111,7 +111,7 @@ SOURCE سقف pool: config.develop.yaml | version: unversioned | postgres و red
 services/<service-slug>/scripts/<capability-slug>/PT.<SCOPE>.<CAPABILITY>.<TYPE>.<NNN>.js
 ```
 
-شناسهٔ فایل همان شناسهٔ سناریو است. متن سناریو به API خود k6 وابسته نمی‌شود. عددهای Load Profile و Success Criteria از فایل سناریو می‌آیند. اسکریپت محصولی در این نوبت ساخته نشده است.
+شناسهٔ فایل همان شناسهٔ سناریو است. متن سناریو به API خود k6 وابسته نمی‌شود. عددهای Load Profile و Success Criteria از فایل سناریو می‌آیند و در اجرا از env خوانده می‌شوند. مقدار پیش‌فرض همان عددها در `.env.example` است.
 
 ## D-102 — محیط qa
 
