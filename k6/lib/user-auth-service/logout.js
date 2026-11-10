@@ -15,7 +15,7 @@ import { durationOf, finish, openItem, population, stride } from '../runtime/ite
 
 function registeredWeb(index, opkCount) {
   const mobile = loginMobile(phone(index));
-  const web = loginWeb(mobile, true);
+  const web = loginWeb(mobile);
   const gap = stride();
   const seed = index * gap;
   registerDevice(web, 'Web', {

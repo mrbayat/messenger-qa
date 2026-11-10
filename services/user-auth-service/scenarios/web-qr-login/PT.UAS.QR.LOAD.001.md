@@ -28,7 +28,7 @@
 ## 6. Test Flow
 
 1. آماده‌سازی، خارج از پنجره: ۲۱۰ کاربر موبایل با `otp/send` و `otp/verify` ساخته می‌شوند و access token موبایل نگه داشته می‌شود. سقف ۲۰ در پروفایل بار تعداد ورود وب همزمان است، نه تعداد کاربر موبایل.
-2. اجرای بار: هر کاربر وب `qr/anon-token` و سپس `qr/request` می‌زند. کاربر موبایل جفت‌شده `qr/approve` را از gateway با `Authorization: Bearer <accessToken>` می‌زند. کاربر وب `qr/complete` را با همان `pairingToken` می‌زند. Think time بین گام‌ها خارج از Latency است و کل دنباله کوتاه‌تر از TTL توکن QR می‌ماند.
+2. اجرای بار: هر کاربر وب `qr/anon-token` را می‌زند و `tokenPair` را نگه می‌دارد. سپس `qr/request` و در پایان `qr/complete` را با `Authorization: Bearer <tokenPair>` می‌زند. کاربر موبایل جفت‌شده `qr/approve` را با `Authorization: Bearer <accessToken>` موبایل می‌زند. Think time بین گام‌ها خارج از Latency است و کل دنباله کوتاه‌تر از TTL توکن QR می‌ماند.
 3. مشاهده: هر چهار پاسخ ۲۰۰ هستند. complete در `data` فیلدهای `id` و `phoneNumber` و `deviceId` را دارد و کوکی‌های `accessToken` و `refreshToken` را ست می‌کند.
 
 ## 7. API / Operations
@@ -36,9 +36,9 @@
 | ترتیب | بازیگر | عملیات | پروتکل | کلاس درخواست | نشانهٔ موفقیت | منبع |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | کلاینت وب از gateway | `POST /api/auth/v1/qr/anon-token` | HTTP | بدون بدنه | HTTP ۲۰۰ | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.7 |
-| 2 | کلاینت وب از gateway | `POST /api/auth/v1/qr/request` | HTTP | بدون بدنه | HTTP ۲۰۰ و بودن `pairingToken` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.8 |
+| 2 | کلاینت وب از gateway | `POST /api/auth/v1/qr/request` | HTTP | `Authorization: Bearer <tokenPair>` همان پاسخ anon-token | HTTP ۲۰۰ و بودن `pairingToken` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.7 و §4.8 |
 | 3 | کلاینت موبایل از gateway | `POST /api/auth/v1/qr/approve` | HTTP | `Authorization: Bearer`، یک approve برای هر کاربر موبایل | HTTP ۲۰۰ | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.10؛ هدر: Q.UAS.001 |
-| 4 | کلاینت وب از gateway | `POST /api/auth/v1/qr/complete` | HTTP | همان `pairingToken` پس از approve | HTTP ۲۰۰، بودن `id` و `phoneNumber` و `deviceId`، و ست شدن کوکی `accessToken` و `refreshToken` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.11 |
+| 4 | کلاینت وب از gateway | `POST /api/auth/v1/qr/complete` | HTTP | همان `pairingToken` پس از approve و `Authorization: Bearer <tokenPair>` | HTTP ۲۰۰، بودن `id` و `phoneNumber` و `deviceId`، و ست شدن کوکی `accessToken` و `refreshToken` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.7 و §4.11 |
 
 نظرسنجی وضعیت واحد کار این سناریو نیست و در `PT.UAS.QR.LOAD.002` است. گذردهی روی ورود وب کامل حساب می‌شود.
 
@@ -72,7 +72,7 @@ TTL توکن QR در develop برابر ۲۰۰ ثانیه است. SOURCE: config
 
 ### رفتار مستند محصول
 
-`qr/anon-token` و `qr/request` بدون احراز، ۲۰۰ و یک توکن تازه می‌دهند. approve با هویت موبایل توکن `pending` را `approved` می‌کند و ۲۰۰ با `data` خالی می‌دهد. complete پس از approve کوکی‌های `accessToken` و `refreshToken` را می‌گذارد و ۲۰۰ با `id` و `phoneNumber` و `deviceId` می‌دهد. خطاهای use case این چهار مسیر، به‌جز نقش نادرست approve که ۴۰۱ است، در سند به ۴۰۰ یا ۵۰۰ نگاشت شده‌اند. این سناریو فقط مسیر ۲۰۰ را موفقیت می‌داند.
+`qr/anon-token` بدون احراز ۲۰۰ و یک JWT در `data.tokenPair` می‌دهد. سرویس برای `qr/request` و `qr/complete` احراز تعریف نکرده است. gateway این دو را بدون همان JWT با ۴۰۱ برمی‌گرداند، پس کلاینت آن را در `Authorization: Bearer` می‌فرستد. approve با هویت موبایل توکن `pending` را `approved` می‌کند و ۲۰۰ با `data` خالی می‌دهد. complete پس از approve کوکی‌های `accessToken` و `refreshToken` را می‌گذارد و ۲۰۰ با `id` و `phoneNumber` و `deviceId` می‌دهد. خطاهای use case این مسیرها، به‌جز نقش نادرست approve که ۴۰۱ است، در سند به ۴۰۰ یا ۵۰۰ نگاشت شده‌اند. این سناریو فقط مسیر ۲۰۰ را موفقیت می‌داند.
 
 SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.7، §4.8، §4.10، §4.11
 
@@ -120,7 +120,8 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 ## 15. Implementation Notes
 
 - ساخت کاربر موبایل کار زمینه‌ای است و داخل Latency ورود وب نیست.
-- approve فقط هدر `Authorization: Bearer <accessToken>` موبایل را می‌فرستد. کوکی وب روی این گام نیست.
+- approve فقط هدر `Authorization: Bearer <accessToken>` موبایل را می‌فرستد. کوکی وب و JWT ناشناس روی این گام نیستند.
+- `qr/request` و `qr/complete` همان `tokenPair` را در `Authorization: Bearer` می‌فرستند. کوکی بین این گام‌ها پاک می‌شود تا JWT موبایل با JWT ناشناس قاطی نشود.
 - یک کاربر موبایل بیش از یک approve در این اجرا نمی‌زند.
 - FLOWS جریان B گام `qr/anon-token` را اختیاری می‌داند و `qr/status` را بین request و complete می‌گذارد. poll سؤال `PT.UAS.QR.LOAD.002` است. این سناریو همان چهار گام قبلی را می‌سنجد.
 - Think time خارج از Latency است.
@@ -137,3 +138,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 | 2026-11-08 | Q.UAS.004 | ترتیب FLOWS با همین چهار گام سازگار است. poll جدا ماند |
 | 2026-11-08 | D-101 | ابزار k6 پذیرفته شد. اسکریپت هنوز نوشته نشده است |
 | 2026-11-08 | D-101 | اسکریپت k6 همین شناسه اضافه شد و عدد اجرا از env می‌آید |
+| ۲۰۲۶-۱۱-۱۰ | REST §4.7 | `tokenPair` روی `qr/request` و `qr/complete` فرستاده می‌شود تا gateway این دو را ۴۰۱ ندهد |

@@ -2,6 +2,7 @@ import { scenarioInteger } from '../runtime/env.js';
 import { loginMobile, loginWeb, requestPairing } from '../session/auth.js';
 import {
   bearer,
+  bearerToken,
   bodyJson,
   cookieValue,
   dataEmpty,
@@ -42,14 +43,15 @@ export function webLogin(id, data) {
   resetJar();
   const anon = post('/api/auth/v1/qr/anon-token', null, null, true);
   steps.push(anon);
-  let ok = Boolean(anon) && anon.status === 200 && bodyJson(anon) && bodyJson(anon).data && bodyJson(anon).data.tokenPair;
+  const anonToken = bodyJson(anon) && bodyJson(anon).data && bodyJson(anon).data.tokenPair;
+  let ok = Boolean(anon) && anon.status === 200 && Boolean(anonToken);
   if (!ok) {
     finish(id, durationOf(anon), false, timedOut(anon));
     return;
   }
   think(id);
   resetJar();
-  const request = post('/api/auth/v1/qr/request', null, null, true);
+  const request = post('/api/auth/v1/qr/request', null, bearerToken(anonToken), true);
   steps.push(request);
   const pairingToken = bodyJson(request) && bodyJson(request).data && bodyJson(request).data.pairingToken;
   ok = request.status === 200 && Boolean(pairingToken);
@@ -68,7 +70,7 @@ export function webLogin(id, data) {
   }
   think(id);
   resetJar();
-  const complete = post('/api/auth/v1/qr/complete', { pairingToken }, null, true);
+  const complete = post('/api/auth/v1/qr/complete', { pairingToken }, bearerToken(anonToken), true);
   steps.push(complete);
   const body = bodyJson(complete);
   const accessToken = cookieValue(complete, 'accessToken');
@@ -87,13 +89,13 @@ export function preparePoll(id) {
 }
 
 export function poll(id, data) {
-  const pairingToken = closedItem(data);
-  if (!pairingToken) {
+  const item = closedItem(data);
+  if (!item) {
     finish(id, 0, false, false);
     return;
   }
   resetJar();
-  const res = get(`/api/auth/v1/qr/status?pairingToken=${encodeURIComponent(pairingToken)}`, null, true);
+  const res = get(`/api/auth/v1/qr/status?pairingToken=${encodeURIComponent(item.pairingToken)}`, bearerToken(item.anonToken), true);
   const body = bodyJson(res);
   const ok = Boolean(res) && res.status === 200 && body && body.data && body.data.status === 'pending';
   finish(id, durationOf(res), ok, timedOut(res));
@@ -119,17 +121,17 @@ export function prepareCap(id) {
     const mobile = loginMobile(phone(index));
     register(mobile, mobileOs(), index, 0, opkCount);
     for (let webSlot = 1; webSlot <= 2; webSlot += 1) {
-      const web = loginWeb(mobile, false);
+      const web = loginWeb(mobile);
       register(web, 'Web', index, webSlot, opkCount);
     }
-    const pairingToken = requestPairing();
+    const issued = requestPairing();
     resetJar();
-    const approve = post('/api/auth/v1/qr/approve', { pairingToken }, bearer(mobile));
+    const approve = post('/api/auth/v1/qr/approve', { pairingToken: issued.pairingToken }, bearer(mobile));
     if (!approve || approve.status !== 400) {
       throw new Error(`probe approve برای ${mobile.contact} باید ۴۰۰ باشد و ${approve ? approve.status : 'none'} بود`);
     }
     resetJar();
-    const status = get(`/api/auth/v1/qr/status?pairingToken=${encodeURIComponent(pairingToken)}`);
+    const status = get(`/api/auth/v1/qr/status?pairingToken=${encodeURIComponent(issued.pairingToken)}`, bearerToken(issued.anonToken));
     const body = bodyJson(status);
     if (!status || status.status !== 200 || !body || !body.data || body.data.status !== 'pending') {
       throw new Error(`probe status برای ${mobile.contact} pending نماند`);
@@ -145,19 +147,26 @@ export function cap(id, data) {
     return;
   }
   resetJar();
-  const request = post('/api/auth/v1/qr/request', null, null, true);
+  const anon = post('/api/auth/v1/qr/anon-token', null, null, true);
+  const anonToken = bodyJson(anon) && bodyJson(anon).data && bodyJson(anon).data.tokenPair;
+  if (!anon || anon.status !== 200 || !anonToken) {
+    finish(id, durationOf(anon), false, timedOut(anon));
+    return;
+  }
+  resetJar();
+  const request = post('/api/auth/v1/qr/request', null, bearerToken(anonToken), true);
   const pairingToken = bodyJson(request) && bodyJson(request).data && bodyJson(request).data.pairingToken;
   const requestOk = Boolean(request) && request.status === 200 && Boolean(pairingToken);
   if (!requestOk) {
-    finish(id, durationOf(request), false, timedOut(request));
+    finish(id, durationOf(anon) + durationOf(request), false, timedOut(anon) || timedOut(request));
     return;
   }
   think(id);
   resetJar();
   const approve = post('/api/auth/v1/qr/approve', { pairingToken }, bearer(mobile), true);
-  const latency = durationOf(request) + durationOf(approve);
+  const latency = durationOf(anon) + durationOf(request) + durationOf(approve);
   resetJar();
-  const status = get(`/api/auth/v1/qr/status?pairingToken=${encodeURIComponent(pairingToken || '')}`, null, true);
+  const status = get(`/api/auth/v1/qr/status?pairingToken=${encodeURIComponent(pairingToken || '')}`, bearerToken(anonToken), true);
   const body = bodyJson(status);
   const ok = requestOk && approve && approve.status === 400 && status && status.status === 200 && body && body.data && body.data.status === 'pending';
   finish(id, latency, ok, timedOut(request) || timedOut(approve) || timedOut(status));

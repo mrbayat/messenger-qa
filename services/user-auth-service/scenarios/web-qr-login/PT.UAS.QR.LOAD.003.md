@@ -31,18 +31,18 @@
    1. `otp/send` و `otp/verify` نشست موبایل را می‌سازد. با Bearer همان نشست یک `POST /api/signal/v1/keys` دستگاه موبایل را ثبت می‌کند.
    2. دو بار ورود وب کامل انجام می‌شود: `qr/request`، `qr/approve` با همان موبایل، `qr/complete`. هر complete باید ۲۰۰ باشد. بعد از هر complete، با کوکی همان نشست وب یک `POST /api/signal/v1/keys` زده می‌شود. بدنهٔ هر ثبت یک کلید یک‌بارمصرف دارد.
    3. probe: یک `qr/request` و `qr/approve` دیگر. approve باید ۴۰۰ باشد و `qr/status` همان توکن `pending` بماند. اگر approve مقدار ۲۰۰ بدهد، Replica هنوز شمار را زیر سقف دیده و پنجره برای این کاربر شروع نمی‌شود.
-2. اجرای بار: برای هر کاربر یک `qr/request` تازه و، پس از Think time، یک `qr/approve`.
+2. اجرای بار: برای هر کاربر یک `qr/anon-token`، سپس `qr/request` با `Authorization: Bearer <tokenPair>`، و پس از Think time یک `qr/approve`.
 3. مشاهده: request وضعیت ۲۰۰ و `pairingToken` دارد. approve وضعیت ۴۰۰ است. `qr/status` همان توکن را `pending` نشان می‌دهد.
 
 ## 7. API / Operations
 
 | ترتیب | بازیگر | عملیات | پروتکل | کلاس درخواست | نشانهٔ موفقیت | منبع |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | کلاینت وب از gateway | `POST /api/auth/v1/qr/request` | HTTP | بدون بدنه | HTTP ۲۰۰ و بودن `pairingToken` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.8 |
+| 1 | کلاینت وب از gateway | `POST /api/auth/v1/qr/request` | HTTP | `Authorization: Bearer <tokenPair>` | HTTP ۲۰۰ و بودن `pairingToken` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.7 و §4.8 |
 | 2 | کلاینت موبایل از gateway | `POST /api/auth/v1/qr/approve` | HTTP | Bearer موبایل، کاربر با ۳ دستگاه ثبت‌شده | HTTP ۴۰۰ | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.10؛ هدر: Q.UAS.001 |
-| 3 | کلاینت وب از gateway | `GET /api/auth/v1/qr/status` | HTTP | همان `pairingToken` | HTTP ۲۰۰ و `status` برابر `pending` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.9 |
+| 3 | کلاینت وب از gateway | `GET /api/auth/v1/qr/status` | HTTP | همان `pairingToken` و `Authorization: Bearer <tokenPair>` | HTTP ۲۰۰ و `status` برابر `pending` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.7 و §4.9 |
 
-ثبت دستگاه، دو ورود وب آماده‌سازی، و approve آزمایشی خارج از پنجره‌اند. `qr/anon-token` و `qr/complete` در پنجره نیستند. گذردهی روی رد شدن کامل حساب می‌شود: هر سه نشانهٔ بالا با هم.
+ثبت دستگاه، دو ورود وب آماده‌سازی، و approve آزمایشی خارج از پنجره‌اند. `qr/anon-token` داخل پنجره فقط برای ساخت JWT همان `qr/request` است و `qr/complete` در پنجره نیست. گذردهی روی رد شدن کامل حساب می‌شود: هر سه نشانهٔ بالا با هم.
 
 ## 8. Test Data
 
@@ -90,7 +90,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §1.2 
 | شاخص | تعریف در این سناریو | پنجره |
 | --- | --- | --- |
 | Throughput | تعداد رد شدن‌های کامل موفق در ثانیه. صورت: کارهایی که هر سه نشانه را دارند. مخرج: طول پنجره | steady state |
-| Latency | زمان از آغاز request تا پاسخ approve، بدون Think time. خواندن status داخل Latency نیست. p50، p95، p99، و max | steady state |
+| Latency | زمان از آغاز `qr/anon-token` تا پاسخ approve، بدون Think time. خواندن status داخل Latency نیست. p50، p95، p99، و max | steady state |
 | Error rate | رد شدن‌های ناموفق تقسیم بر رد شدن‌های شروع‌شده. request ناموفق، approve را در همان کار اجرا نمی‌کند | steady state |
 | Saturation | connected_clients روی Redis کاربر و نشست client backend روی Replica سیگنال‌کی، هر ۱۰ ثانیه، طبق D-106 | steady state |
 
@@ -130,6 +130,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 - ثبت دستگاه وب با کوکی نشست complete است. کلاینت `X-Device-ID` را خودش نمی‌گذارد.
 - ترتیب کلاینت برای رد شدن، request سپس approve است. شمار دستگاه از REST §4.10 می‌آید: `CountUserDevices − 1`. نمودار FLOWS این شمار را از جدول محلی `user_devices` کشیده است و این سناریو آن جدول را پر نمی‌کند.
 - Think time خارج از Latency است. خواندن status هم خارج از Latency است.
+- `qr/request` و `qr/status` همان `tokenPair` را در `Authorization: Bearer` می‌فرستند. approve فقط Bearer موبایل را می‌فرستد.
 - اسکریپت k6 همین شناسه است. عددهای اجرا از env می‌آیند. `D-101`
 
 ## تاریخچه
@@ -141,3 +142,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.10
 | 2026-11-08 | D-101 | ابزار k6 پذیرفته شد. اسکریپت هنوز نوشته نشده است |
 | 2026-11-08 | D-101 | اسکریپت k6 همین شناسه اضافه شد و عدد اجرا از env می‌آید |
 | 2026-11-09 | D-107 | ارجاع به اسکریپت مستقیم `CountUserDevices` برداشته شد. زمان RPC داخل همین approve می‌ماند |
+| ۲۰۲۶-۱۱-۱۰ | REST §4.7 | `qr/request` و `qr/status` Bearer همان `tokenPair` را می‌فرستند تا gateway آن‌ها را ۴۰۱ ندهد |

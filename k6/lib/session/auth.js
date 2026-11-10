@@ -3,6 +3,7 @@ import { required, integer } from '../runtime/env.js';
 import { jwtClaims } from './ids.js';
 import {
   bearer,
+  bearerToken,
   bodyJson,
   cookieValue,
   dataEmpty,
@@ -54,11 +55,12 @@ function readPairing(res) {
   return data.pairingToken;
 }
 
-export function requestPairing() {
+export function requestPairing(anonToken) {
+  const token = anonToken || issueAnonToken();
   resetJar();
-  const res = post('/api/auth/v1/qr/request', null);
+  const res = post('/api/auth/v1/qr/request', null, bearerToken(token));
   expect(res, 200, 'qr/request');
-  return readPairing(res);
+  return { pairingToken: readPairing(res), anonToken: token };
 }
 
 export function issueAnonToken() {
@@ -72,19 +74,16 @@ export function issueAnonToken() {
   return data.tokenPair;
 }
 
-export function loginWeb(mobile, withAnon) {
-  if (withAnon) {
-    issueAnonToken();
-  }
-  const pairingToken = requestPairing();
+export function loginWeb(mobile) {
+  const issued = requestPairing();
   resetJar();
-  const approve = post('/api/auth/v1/qr/approve', { pairingToken }, bearer(mobile));
+  const approve = post('/api/auth/v1/qr/approve', { pairingToken: issued.pairingToken }, bearer(mobile));
   expect(approve, 200, 'qr/approve');
   if (!dataEmpty(approve)) {
     throw new Error('qr/approve data خالی نیست');
   }
   resetJar();
-  const complete = post('/api/auth/v1/qr/complete', { pairingToken });
+  const complete = post('/api/auth/v1/qr/complete', { pairingToken: issued.pairingToken }, bearerToken(issued.anonToken));
   expect(complete, 200, 'qr/complete');
   const data = bodyJson(complete) && bodyJson(complete).data;
   const accessToken = cookieValue(complete, 'accessToken');
