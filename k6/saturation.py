@@ -96,6 +96,8 @@ CHECKS = {
 def selected(scenario):
     key = scenario.replace(".", "_") + "_SATURATION"
     raw = need(key)
+    if raw == "none":
+        return []
     names = [item.strip() for item in raw.split(",") if item.strip()]
     unknown = [item for item in names if item not in CHECKS]
     if unknown:
@@ -106,10 +108,16 @@ def selected(scenario):
 def main():
     scenario = need("K6_SCENARIO_ID")
     names = selected(scenario)
-    interval = int(need("SATURATION_INTERVAL_SECONDS"))
     summary = os.environ.get("SUMMARY_DIR", "k6-results")
     os.makedirs(summary, exist_ok=True)
     path = os.path.join(summary, f"{scenario}.saturation.txt")
+    if not names:
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write("saturation none\n")
+        while not stop:
+            time.sleep(1)
+        return
+    interval = int(need("SATURATION_INTERVAL_SECONDS"))
     while not stop:
         for name in names:
             try:

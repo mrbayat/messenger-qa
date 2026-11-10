@@ -8,5 +8,6 @@
 | --- | --- | --- | --- | --- | --- |
 | UAS | user-auth-service | user-auth-service | active | [`source/`](../services/user-auth-service/source/)؛ سندها `version: unversioned` | سناریوها در [`scenario-index.md`](../services/user-auth-service/scenario-index.md) با پیش‌فرض [D-106](decisions.md) وضعیت `ready` دارند |
 | SKS | signal-keys-service | signal-keys-service | active | [`source/`](../services/signal-keys-service/source/)؛ هر دو سند نسخهٔ `2.0.0` | سناریوها در [`scenario-index.md`](../services/signal-keys-service/scenario-index.md) با پیش‌فرض [D-106](decisions.md) وضعیت `ready` دارند |
+| UBS | user-blocked-service | user-blocked-service | active | [`source/`](../services/user-blocked-service/source/)؛ هر دو سند `version: unversioned` | سناریوهای gRPC در [`scenario-index.md`](../services/user-blocked-service/scenario-index.md) با پیش‌فرض [D-106](decisions.md) و دسترسی [D-108](decisions.md) وضعیت `implemented` دارند. آستانهٔ اشباع عددی تا [Q.UBS.001](../services/user-blocked-service/open-questions.md) نیست |
 
 وضعیت سرویس: `active` وقتی پوشه‌اش از روی قالب ساخته شده، یا `reserved` وقتی فقط پیشوند نگه داشته شده و تحلیل شروع نشده است.

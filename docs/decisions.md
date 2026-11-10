@@ -18,10 +18,11 @@
 | D-102 | محیط اجرا `qa` است. این محیط فقط برای تیم QA است و کاربر واقعی ندارد. جزئیات زیر همین شناسه است | accepted | 2026-11-08 |
 | D-104 | توکن کاربر مجازی از ورود واقعی می‌آید. کد OTP در env سرویس روی `qa` است و در این مخزن نوشته نمی‌شود. جزئیات زیر همین شناسه است | accepted | 2026-11-08 |
 | D-107 | `UserDeviceService` فقط بین سرویس‌هاست. اجراکنندهٔ QA آن را مستقیم نمی‌زند و چهار سناریوی `PT.SKS.DEV.*` بازنشسته‌اند. جزئیات زیر همین شناسه است | accepted | 2026-11-09 |
+| D-108 | `BlockedUserService` و `UserReportService` از gateway دیده می‌شوند و اجراکننده آن‌ها را با gRPC می‌زند. جزئیات زیر همین شناسه است | accepted | 2026-11-10 |
 
 ## D-106 — پیش‌فرض بار فاز ۱
 
-سند محصول برای این دو سرویس کاربر، نرخ، مدت، و SLO نداده است. این تصمیم همان خانه‌ها را برای فاز ۱ پر می‌کند تا تیم QA شکل اجرا را ببیند و اسکریپت را از روی مشخصات بنویسد. آستانهٔ این تصمیم دروازهٔ سلامت همین فاز است، نه تعهد ظرفیت محصول. جایگزین کردنش با SLO محصول هنوز `D-103` است.
+سند محصول برای این سرویس‌ها کاربر، نرخ، مدت، و SLO نداده است. این تصمیم همان خانه‌ها را برای فاز ۱ پر می‌کند تا تیم QA شکل اجرا را ببیند و اسکریپت را از روی مشخصات بنویسد. آستانهٔ این تصمیم دروازهٔ سلامت همین فاز است، نه تعهد ظرفیت محصول. جایگزین کردنش با SLO محصول هنوز `D-103` است.
 
 سقف سخت: در هیچ ثانیه‌ای از اجرا، جمع درخواست‌های HTTP و gRPC که اجراکننده می‌فرستد به ۵۰۰ نمی‌رسد. اگر برسد اجرا قطع می‌شود و نتیجه ناموفق است. پروفایل‌های زیر طوری چیده شده‌اند که اجرای سالم نزدیک این سقف نرود. بار هدف همین فاز از حدود ۱ تا ۲۰ عملیات Business در ثانیه است.
 
@@ -68,8 +69,16 @@
 | `PT.SKS.DEV.LOAD.002` | `P-LOOP`. هر کاربر ۲ دستگاه و هر فراخوان فقط کاربر خودش |
 | `PT.SKS.DEV.LOAD.003` | `P-ONCE`. هر دستگاه وب یک خروج |
 | `PT.SKS.DEV.LOAD.004` | `P-ONCE`. هر کاربر ۲ دستگاه و یک حذف |
+| `PT.UBS.BLK.LOAD.001` | `P-LOOP`. هر تکرار `blockedId` تازه دارد |
+| `PT.UBS.BLK.STRESS.001` | `P-WAVE`. همهٔ پاسخ‌های موج OK هستند. گذردهی `>= 1` پاسخ در ثانیه |
+| `PT.UBS.BLK.SOAK.001` | closed با ۱۰ کاربر. Think time برابر ۵ ثانیه. Ramp-up برابر ۶۰ ثانیه. Steady state برابر ۱۵ دقیقه. هر تکرار شناسهٔ تازه دارد. گذردهی `>= 1` در ثانیه |
+| `PT.UBS.LST.LOAD.001` | `P-LOOP`. هر فراخوان ۱۰ شناسهٔ آماده دارد. این اندازه سقف محصول نیست |
+| `PT.UBS.UNB.LOAD.001` | `P-ONCE`. هر کار یک جفت از پیش مسدودشده را رفع می‌کند و `alreadyUnblocked` باید false باشد |
+| `PT.UBS.UNB.STRESS.001` | `P-WAVE`. در هر موج دقیقاً یک `alreadyUnblocked` برابر false است و بقیه true. گذردهی `>= 1` پاسخ در ثانیه |
+| `PT.UBS.RPT.LOAD.001` | `P-ONCE`. هر کار یک `reportedUserId` تازه دارد |
+| `PT.UBS.RPT.STRESS.001` | `P-WAVE`. همهٔ پاسخ‌های موج OK هستند. گذردهی `>= 1` پاسخ در ثانیه |
 
-`PT.UAS.CHK.LOAD.001`، `PT.SKS.PEER.LOAD.001`، و `PT.SKS.OPK.LOAD.002` همان `P-LOOP` هستند و استثنای عددی ندارند.
+`PT.UAS.CHK.LOAD.001`، `PT.SKS.PEER.LOAD.001`، `PT.SKS.OPK.LOAD.002`، و `PT.UBS.BLK.LOAD.002` همان `P-LOOP` هستند و استثنای عددی ندارند. `PT.UBS.BLK.LOAD.002` جفت را پیش از پنجره می‌سازد و در پنجره همان جفت را تکرار می‌کند.
 
 Ramp-down در همین سناریوها `not applicable` می‌ماند.
 
@@ -97,6 +106,10 @@ Redis، اگر سیگنال سناریو Redis باشد: فیلد `connected_cli
 | signal-keys Primary | ۲۰ | `<= 16` |
 | signal-keys Replica | ۴۰ | `<= 32` |
 | signal-keys Redis | ۵۰ | `<= 40` |
+
+`user-blocked-service` در سند معماری سقف pool را عدد نداده و فقط گفته poolها قابل تنظیم‌اند. تا رسیدن آن عدد، سناریوهای این سرویس `SATURATION=none` دارند و نمونه‌گیر برایشان آستانه نمی‌سنجد. گذردهی و تأخیر و خطا همان پروفایل‌های این تصمیم است. این استثنا SLO نیست. `Q.UBS.001`
+
+SOURCE: Architecture Document — user-blocked-service | version: unversioned | §30
 
 مسیر نوشتنی Primary را می‌سنجد. مسیر خواندنی Replica را. `PT.UAS.OTP.LOAD.002` و `PT.UAS.QR.LOAD.002` فقط Redis را، چون مسیر داغشان PostgreSQL نیست. `PT.UAS.OTP.LOAD.001` و `PT.UAS.QR.LOAD.001` هم Primary و هم Redis را. `PT.UAS.OTP.LOAD.003` هم Primary و Redis خود user-auth را می‌سنجد و هم Primary و Redis سیگنال‌کی را، چون `DeleteUser` پیش از پاسخ HTTP برمی‌گردد. `PT.UAS.QR.LOAD.003` Redis کاربر و Replica سیگنال‌کی را می‌سنجد، چون رد شدن approve نشست نمی‌نویسد و `CountUserDevices` از Replica خوانده می‌شود. `PT.UAS.DLO.LOAD.001` و `PT.UAS.WLO.LOAD.001` هم Primary کاربر را می‌سنجند و هم Primary و Redis سیگنال‌کی را، چون `LogoutWebDevice` پیش از پاسخ HTTP برمی‌گردد و شکست Redis بعد از commit پاسخ را ناموفق می‌کند. ثبت، برچسب، و بقیهٔ مسیرهای HTTP سیگنال‌کی هم Primary و هم Redis را می‌سنجند، چون شکست Redis بعد از commit پاسخ را ناموفق می‌کند. `PT.UAS.REF.STRESS.001` علاوه بر Primary، در هر موج شمار نشست‌های `wait_event_type = 'Lock'` را می‌خواند و آستانه‌اش `<= 10` است، برابر عرض موج.
 
@@ -128,7 +141,7 @@ services/<service-slug>/scripts/<capability-slug>/PT.<SCOPE>.<CAPABILITY>.<TYPE>
 
 ## D-107 — gRPC دستگاه فقط داخلی است
 
-`UserDeviceService` در signal-keys قرارداد داخلی سرویس‌هاست. gateway آن را به کلاینت نمی‌دهد و پورت gRPC از ماشین QA دیده نمی‌شود. اجراکنندهٔ این مخزن فقط HTTP در gateway را می‌زند و سقف ۵۰۰ درخواست D-106 روی همین درخواست‌ها حساب می‌شود. proto، کلید `x-api-key`، و آدرس پورت gRPC در اسکریپت و در `.env` نمی‌آیند.
+`UserDeviceService` در signal-keys قرارداد داخلی سرویس‌هاست. gateway آن را به کلاینت نمی‌دهد و پورت gRPC همین سرویس از ماشین QA دیده نمی‌شود. اجراکننده برای signal-keys فقط HTTP در gateway را می‌زند و سقف ۵۰۰ درخواست D-106 روی همین درخواست‌ها هم حساب می‌شود. proto دستگاه، کلید `x-api-key`، و آدرس پورت gRPC دستگاه در اسکریپت و در `.env` نمی‌آیند. `user-blocked-service` از این قاعده جداست. D-108.
 
 چهار سناریویی که خودِ RPC را واحد کار گرفته بودند `retired` هستند. شناسه‌شان آزاد نیست. پروفایل بارشان در D-106 می‌ماند تا تاریخچهٔ مشخصات گم نشود، ولی اسکریپتی برایشان اجرا نمی‌شود.
 
@@ -140,6 +153,18 @@ services/<service-slug>/scripts/<capability-slug>/PT.<SCOPE>.<CAPABILITY>.<TYPE>
 | `CacheUserDevices` | سرویس‌های داخلی دیگر، نه user-auth و نه HTTP سیگنال‌کی | از gateway مسیری ندارد |
 
 SOURCE: User Auth Service — Architecture Documentation | version: unversioned | §5.2؛ SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §15
+
+## D-108 — gRPC مسدودسازی روی gateway
+
+`BlockedUserService` و `UserReportService` از gateway برای کلاینت QA دیده می‌شوند. این برخلاف `UserDeviceService` است. D-107 به این دو سرویس گسترش نمی‌یابد.
+
+اجراکننده نشست موبایل را با D-104 می‌سازد و RPC را با metadata `authorization: Bearer <accessToken>` می‌زند. metadata `x-user-id` را خودش نمی‌فرستد. gateway بعد از اعتبارسنجی توکن آن را می‌سازد، همان قراردادی که interceptor سرویس می‌خواند.
+
+آدرس `host:port` در `GATEWAY_GRPC_ADDR` است. proto اجرا در `k6/proto/blocked/v1/blocked.proto` است و با سند `source/blocked.proto` یکی است. اگر درگاه TLS نداشته باشد `GATEWAY_GRPC_PLAINTEXT=true` است. پیش‌فرض `false` است.
+
+نظرهای proto که مسیر REST را نام می‌برند با سند معماری یکی نیستند. سند معماری می‌گوید API کسب‌وکار فقط gRPC است. اجراکننده آن مسیرهای REST را نمی‌زند. `Q.UBS.002`
+
+SOURCE: Architecture Document — user-blocked-service | version: unversioned | §13 و §15 و §21 و §36.C
 
 ## باز
 

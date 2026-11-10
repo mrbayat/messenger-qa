@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package blocked.v1;
+
+option go_package = "user-blocked-service/interfaces/grpc/pb/blockedv1;blockedv1";
+
+// BlockedUserService is the gRPC twin of /api/blocked/v1/*.
+//
+// Field names match the REST JSON keys so protojson samples are interchangeable.
+// Every RPC requires metadata "x-user-id" (same identity as HTTP X-User-ID).
+service BlockedUserService {
+  // BlockUser creates a block from the caller to blockedId.
+  // Idempotent: an existing pair is still success with an empty response.
+  rpc BlockUser(BlockUserRequest) returns (BlockUserResponse);
+
+  // UnblockUser removes an existing block.
+  // Idempotent: a missing pair is still success; alreadyUnblocked is true.
+  rpc UnblockUser(UnblockUserRequest) returns (UnblockUserResponse);
+
+  // ListBlockedUsers returns the caller's blocked user IDs.
+  rpc ListBlockedUsers(ListBlockedUsersRequest) returns (ListBlockedUsersResponse);
+}
+
+// UserReportService is the gRPC twin of POST /api/reports/v1/user.
+service UserReportService {
+  // ReportUser creates a report. A duplicate pair is treated as success.
+  rpc ReportUser(ReportUserRequest) returns (ReportUserResponse);
+}
+
+// Matches POST /api/blocked/v1/block body: {"blockedId":"..."}.
+message BlockUserRequest {
+  string blockedId = 1;
+}
+
+// Empty on success.
+message BlockUserResponse {}
+
+// Matches POST /api/blocked/v1/unblock body: {"blockedId":"..."}.
+message UnblockUserRequest {
+  string blockedId = 1;
+}
+
+// Matches HTTP { "data": { "alreadyUnblocked": false } }.
+message UnblockUserResponse {
+  bool alreadyUnblocked = 1;
+}
+
+message ListBlockedUsersRequest {}
+
+// Matches HTTP { "data": { "blockedUserIds": [] } }.
+message ListBlockedUsersResponse {
+  repeated string blockedUserIds = 1;
+}
+
+// Matches POST /api/reports/v1/user body: {"reportedUserId":"..."}.
+message ReportUserRequest {
+  string reportedUserId = 1;
+}
+
+// Matches HTTP { "data": null }.
+message ReportUserResponse {}
