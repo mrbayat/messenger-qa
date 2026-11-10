@@ -19,14 +19,14 @@
 ## 5. Preconditions
 
 - محیط اجرا `D-102` است.
-- مسیر status از gateway در دسترس است و access token نمی‌خواهد.
+- مسیر status از gateway با همان `Authorization: Bearer <tokenPair>` ساختهٔ `qr/anon-token` زده می‌شود. access token موبایل نمی‌خواهد.
 - Redis پاسخ می‌دهد.
 - توکن‌های `pending` پیش از پنجره ساخته شده‌اند و TTL باقی‌مانده از طول پنجره بیشتر است.
 - توکن‌ها با `PT.UAS.QR.LOAD.001` مشترک نیستند.
 
 ## 6. Test Flow
 
-1. آماده‌سازی، خارج از پنجره: برای هر کاربر مجازی یک‌بار `qr/request` زده می‌شود و `pairingToken` نگه داشته می‌شود.
+1. آماده‌سازی، خارج از پنجره: برای هر کاربر مجازی یک‌بار `qr/anon-token` و سپس `qr/request` با `Authorization: Bearer <tokenPair>` زده می‌شود. `pairingToken` و همان JWT نگه داشته می‌شوند.
 2. اجرای بار: هر کاربر مجازی وضعیت همان توکن را می‌خواند.
 3. مشاهده: پاسخ ۲۰۰ است و `data.status` برابر `pending` است.
 
@@ -34,7 +34,7 @@
 
 | ترتیب | بازیگر | عملیات | پروتکل | کلاس درخواست | نشانهٔ موفقیت | منبع |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | کلاینت وب از gateway | `GET /api/auth/v1/qr/status` | HTTP | توکن `pending` زنده | HTTP ۲۰۰ و `status` برابر `pending` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.9 |
+| 1 | کلاینت وب از gateway | `GET /api/auth/v1/qr/status` | HTTP | توکن `pending` زنده و `Authorization: Bearer <tokenPair>` همان آماده‌سازی | HTTP ۲۰۰ و `status` برابر `pending` | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.7 و §4.9 |
 
 ## 8. Test Data
 
@@ -108,6 +108,7 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.9
 ## 15. Implementation Notes
 
 - در پنجره هیچ approve یا complete روی این توکن‌ها زده نمی‌شود.
+- هر نظرسنجی همان JWT ناشناسی را می‌فرستد که `pairingToken` با آن ساخته شده است.
 - Think time خارج از Latency است.
 - اسکریپت k6 همین شناسه است. عددهای اجرا از env می‌آیند. `D-101`
 
@@ -119,3 +120,4 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.9
 | 2026-11-08 | D-106 | پیش‌فرض بار فاز ۱ نوشته شد و وضعیت ready شد |
 | 2026-11-08 | D-101 | ابزار k6 پذیرفته شد. اسکریپت هنوز نوشته نشده است |
 | 2026-11-08 | D-101 | اسکریپت k6 همین شناسه اضافه شد و عدد اجرا از env می‌آید |
+| ۲۰۲۶-۱۱-۱۰ | REST §4.7 | نظرسنجی Bearer همان `tokenPair` را می‌فرستد تا gateway وضعیت را ۴۰۱ ندهد |

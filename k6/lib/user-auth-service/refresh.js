@@ -31,7 +31,7 @@ export function prepareRotate(id) {
   const items = mobiles(mobileCount);
   for (let index = mobileCount; index < total; index += 1) {
     const approver = loginMobile(phone(index));
-    items.push(loginWeb(approver, true));
+    items.push(loginWeb(approver));
   }
   return { items };
 }

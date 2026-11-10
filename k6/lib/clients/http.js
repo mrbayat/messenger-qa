@@ -69,6 +69,12 @@ export function bearer(session) {
   };
 }
 
+export function bearerToken(token) {
+  return {
+    headers: { Authorization: `Bearer ${token}` },
+  };
+}
+
 export function webCookies(session, names) {
   const cookies = {};
   const selected = names || ['accessToken', 'refreshToken'];

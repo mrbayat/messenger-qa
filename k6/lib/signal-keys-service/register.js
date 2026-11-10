@@ -28,7 +28,7 @@ function sessionAt(index, kind) {
   if (kind === 'mobile') {
     return mobile;
   }
-  return loginWeb(mobile, true);
+  return loginWeb(mobile);
 }
 
 export function prepareLoad(id) {
