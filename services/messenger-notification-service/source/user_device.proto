@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package notification.v1;
+
+option go_package = "messenger-notification-service/internal/presentation/grpc/pb/notificationv1;notificationv1";
+
+// UserDeviceService manages the caller's push-token registration.
+//
+// Every RPC requires the "x-user-id" metadata entry (trimmed, 1–100 printable
+// ASCII characters), set by the API gateway. Missing or invalid identity
+// returns UNAUTHENTICATED.
+service UserDeviceService {
+  // SavePushToken creates or replaces the caller's push token.
+  // There is one record per user: the latest platform + token wins.
+  //
+  // Errors:
+  //   UNAUTHENTICATED  — missing or invalid x-user-id
+  //   INVALID_ARGUMENT — unspecified/unknown platform or invalid pushToken
+  //   INTERNAL         — persistence failure
+  rpc SavePushToken(SavePushTokenRequest) returns (SavePushTokenResponse);
+}
+
+// Value names intentionally match the domain/REST platform strings
+// ("Web", "ANDROID", "IOS") so JSON clients send the same values as REST.
+enum Platform {
+  PLATFORM_UNSPECIFIED = 0;
+  Web = 1;
+  ANDROID = 2;
+  IOS = 3;
+}
+
+// Field names intentionally match the REST JSON body
+// ({"pushToken": "...", "platform": "ANDROID"}) so both transports share
+// the same request sample.
+message SavePushTokenRequest {
+  // FCM (or compatible) registration token: 32–4096 characters from
+  // [A-Za-z0-9-_:./], no whitespace, no placeholder values.
+  string pushToken = 1;
+  // Required; PLATFORM_UNSPECIFIED is rejected.
+  Platform platform = 2;
+}
+
+message SavePushTokenResponse {}

@@ -17,8 +17,9 @@
 | D-101 | ابزار اجرای بار k6 است. اسکریپت زیر `scripts/<capability-slug>/` با پسوند `.js` و با شناسهٔ همان سناریو ساخته می‌شود. جزئیات زیر همین شناسه است | accepted | 2026-11-08 |
 | D-102 | محیط اجرا `qa` است. این محیط فقط برای تیم QA است و کاربر واقعی ندارد. جزئیات زیر همین شناسه است | accepted | 2026-11-08 |
 | D-104 | توکن کاربر مجازی از ورود واقعی می‌آید. کد OTP در env سرویس روی `qa` است و در این مخزن نوشته نمی‌شود. جزئیات زیر همین شناسه است | accepted | 2026-11-08 |
-| D-107 | `UserDeviceService` فقط بین سرویس‌هاست. اجراکنندهٔ QA آن را مستقیم نمی‌زند و چهار سناریوی `PT.SKS.DEV.*` بازنشسته‌اند. جزئیات زیر همین شناسه است | accepted | 2026-11-09 |
+| D-107 | `UserDeviceService` سیگنال‌کی فقط بین سرویس‌هاست. اجراکنندهٔ QA آن را مستقیم نمی‌زند و چهار سناریوی `PT.SKS.DEV.*` بازنشسته‌اند. جزئیات زیر همین شناسه است | accepted | 2026-11-09 |
 | D-108 | `BlockedUserService` و `UserReportService` از gateway دیده می‌شوند و اجراکننده آن‌ها را با gRPC می‌زند. جزئیات زیر همین شناسه است | accepted | 2026-11-10 |
+| D-109 | `notification.v1.UserDeviceService/SavePushToken` از gateway دیده می‌شود. کلاینت Bearer می‌فرستد و `x-user-id` را gateway می‌سازد. جزئیات زیر همین شناسه است | accepted | 2026-11-10 |
 
 ## D-106 — پیش‌فرض بار فاز ۱
 
@@ -77,6 +78,9 @@
 | `PT.UBS.UNB.STRESS.001` | `P-WAVE`. در هر موج دقیقاً یک `alreadyUnblocked` برابر false است و بقیه true. گذردهی `>= 1` پاسخ در ثانیه |
 | `PT.UBS.RPT.LOAD.001` | `P-ONCE`. هر کار یک `reportedUserId` تازه دارد |
 | `PT.UBS.RPT.STRESS.001` | `P-WAVE`. همهٔ پاسخ‌های موج OK هستند. گذردهی `>= 1` پاسخ در ثانیه |
+| `PT.MNS.TOK.LOAD.001` | `P-LOOP`. هر تکرار توکن تازهٔ ۶۴نویسه با بستر `ANDROID` |
+| `PT.MNS.TOK.STRESS.001` | `P-WAVE`. توکن‌های متمایز یک کاربر. همهٔ پاسخ‌ها `OK`. گذردهی `>= 1` پاسخ در ثانیه |
+| `PT.MNS.TOK.SOAK.001` | closed با ۱۰ فراخوان. Think time برابر ۵ ثانیه. Ramp-up برابر ۶۰ ثانیه. Steady state برابر ۱۵ دقیقه. هر تکرار توکن تازه. گذردهی `>= 1` در ثانیه |
 
 `PT.UAS.CHK.LOAD.001`، `PT.SKS.PEER.LOAD.001`، `PT.SKS.OPK.LOAD.002`، و `PT.UBS.BLK.LOAD.002` همان `P-LOOP` هستند و استثنای عددی ندارند. `PT.UBS.BLK.LOAD.002` جفت را پیش از پنجره می‌سازد و در پنجره همان جفت را تکرار می‌کند.
 
@@ -106,16 +110,19 @@ Redis، اگر سیگنال سناریو Redis باشد: فیلد `connected_cli
 | signal-keys Primary | ۲۰ | `<= 16` |
 | signal-keys Replica | ۴۰ | `<= 32` |
 | signal-keys Redis | ۵۰ | `<= 40` |
+| messenger-notification Primary | ۲۰ | `<= 16` |
+| messenger-notification Replica | ۴۰ | `<= 32` |
+| messenger-notification Redis | ۱۰۰ | `<= 80` |
 
 `user-blocked-service` در سند معماری سقف pool را عدد نداده و فقط گفته poolها قابل تنظیم‌اند. تا رسیدن آن عدد، سناریوهای این سرویس `SATURATION=none` دارند و نمونه‌گیر برایشان آستانه نمی‌سنجد. گذردهی و تأخیر و خطا همان پروفایل‌های این تصمیم است. این استثنا SLO نیست. `Q.UBS.001`
 
 SOURCE: Architecture Document — user-blocked-service | version: unversioned | §30
 
-مسیر نوشتنی Primary را می‌سنجد. مسیر خواندنی Replica را. `PT.UAS.OTP.LOAD.002` و `PT.UAS.QR.LOAD.002` فقط Redis را، چون مسیر داغشان PostgreSQL نیست. `PT.UAS.OTP.LOAD.001` و `PT.UAS.QR.LOAD.001` هم Primary و هم Redis را. `PT.UAS.OTP.LOAD.003` هم Primary و Redis خود user-auth را می‌سنجد و هم Primary و Redis سیگنال‌کی را، چون `DeleteUser` پیش از پاسخ HTTP برمی‌گردد. `PT.UAS.QR.LOAD.003` Redis کاربر و Replica سیگنال‌کی را می‌سنجد، چون رد شدن approve نشست نمی‌نویسد و `CountUserDevices` از Replica خوانده می‌شود. `PT.UAS.DLO.LOAD.001` و `PT.UAS.WLO.LOAD.001` هم Primary کاربر را می‌سنجند و هم Primary و Redis سیگنال‌کی را، چون `LogoutWebDevice` پیش از پاسخ HTTP برمی‌گردد و شکست Redis بعد از commit پاسخ را ناموفق می‌کند. ثبت، برچسب، و بقیهٔ مسیرهای HTTP سیگنال‌کی هم Primary و هم Redis را می‌سنجند، چون شکست Redis بعد از commit پاسخ را ناموفق می‌کند. `PT.UAS.REF.STRESS.001` علاوه بر Primary، در هر موج شمار نشست‌های `wait_event_type = 'Lock'` را می‌خواند و آستانه‌اش `<= 10` است، برابر عرض موج.
+مسیر نوشتنی Primary را می‌سنجد. مسیر خواندنی Replica را. `PT.UAS.OTP.LOAD.002` و `PT.UAS.QR.LOAD.002` فقط Redis را، چون مسیر داغشان PostgreSQL نیست. `PT.UAS.OTP.LOAD.001` و `PT.UAS.QR.LOAD.001` هم Primary و هم Redis را. `PT.UAS.OTP.LOAD.003` هم Primary و Redis خود user-auth را می‌سنجد و هم Primary و Redis سیگنال‌کی را، چون `DeleteUser` پیش از پاسخ HTTP برمی‌گردد. `PT.UAS.QR.LOAD.003` Redis کاربر و Replica سیگنال‌کی را می‌سنجد، چون رد شدن approve نشست نمی‌نویسد و `CountUserDevices` از Replica خوانده می‌شود. `PT.UAS.DLO.LOAD.001` و `PT.UAS.WLO.LOAD.001` هم Primary کاربر را می‌سنجند و هم Primary و Redis سیگنال‌کی را، چون `LogoutWebDevice` پیش از پاسخ HTTP برمی‌گردد و شکست Redis بعد از commit پاسخ را ناموفق می‌کند. ثبت، برچسب، و بقیهٔ مسیرهای HTTP سیگنال‌کی هم Primary و هم Redis را می‌سنجند، چون شکست Redis بعد از commit پاسخ را ناموفق می‌کند. سه سناریوی `PT.MNS.TOK.*` هم Primary و هم Redis اعلان را می‌سنجند، چون upsert و `DEL` با هم تمام می‌شوند و انتظار هر دو داخل Latency است. Replica اعلان روی مسیر ذخیره نیست. شکست `DEL` پاسخ `OK` را ناموفق نمی‌کند. `PT.UAS.REF.STRESS.001` علاوه بر Primary، در هر موج شمار نشست‌های `wait_event_type = 'Lock'` را می‌خواند و آستانه‌اش `<= 10` است، برابر عرض موج.
 
-رشد ردیف در دو سناریوی soak شمرده و کنار گزارش نوشته می‌شود. آستانهٔ قبولی ندارد، چون سند سقف نگهداری نداده است.
+رشد ردیف در دو سناریوی soak شمرده و کنار گزارش نوشته می‌شود. آستانهٔ قبولی ندارد، چون سند سقف نگهداری نداده است. `PT.MNS.TOK.SOAK.001` رشد ردیف را نمی‌شمارد، چون کلید اصلی `user_id` است و تکرار ردیف تازه نمی‌سازد.
 
-SOURCE سقف pool: config.develop.yaml | version: unversioned | postgres و redis؛ SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §20.3
+SOURCE سقف pool: config.develop.yaml | version: unversioned | postgres و redis؛ SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §20.3؛ SOURCE: Messenger Notification Service — Business & System Architecture | version: unversioned | §18 و §27 و §30
 
 ## D-101 — ابزار اسکریپت
 
@@ -141,7 +148,7 @@ services/<service-slug>/scripts/<capability-slug>/PT.<SCOPE>.<CAPABILITY>.<TYPE>
 
 ## D-107 — gRPC دستگاه فقط داخلی است
 
-`UserDeviceService` در signal-keys قرارداد داخلی سرویس‌هاست. gateway آن را به کلاینت نمی‌دهد و پورت gRPC همین سرویس از ماشین QA دیده نمی‌شود. اجراکننده برای signal-keys فقط HTTP در gateway را می‌زند و سقف ۵۰۰ درخواست D-106 روی همین درخواست‌ها هم حساب می‌شود. proto دستگاه، کلید `x-api-key`، و آدرس پورت gRPC دستگاه در اسکریپت و در `.env` نمی‌آیند. `user-blocked-service` از این قاعده جداست. D-108.
+`UserDeviceService` در signal-keys قرارداد داخلی سرویس‌هاست. gateway آن را به کلاینت نمی‌دهد و پورت gRPC آن سرویس از ماشین QA دیده نمی‌شود. proto دستگاه، کلید `x-api-key`، و آدرس پورت gRPC دستگاه در اسکریپت و در `.env` نمی‌آیند. این تصمیم `user-blocked-service` و `notification.v1.UserDeviceService` را شامل نمی‌شود. آن دو از gateway دیده می‌شوند. `D-108` و `D-109`. سقف ۵۰۰ درخواست D-106 روی جمع HTTP و gRPC اجراکننده حساب می‌شود.
 
 چهار سناریویی که خودِ RPC را واحد کار گرفته بودند `retired` هستند. شناسه‌شان آزاد نیست. پروفایل بارشان در D-106 می‌ماند تا تاریخچهٔ مشخصات گم نشود، ولی اسکریپتی برایشان اجرا نمی‌شود.
 
@@ -156,7 +163,7 @@ SOURCE: User Auth Service — Architecture Documentation | version: unversioned 
 
 ## D-108 — gRPC مسدودسازی روی gateway
 
-`BlockedUserService` و `UserReportService` از gateway برای کلاینت QA دیده می‌شوند. این برخلاف `UserDeviceService` است. D-107 به این دو سرویس گسترش نمی‌یابد.
+`BlockedUserService` و `UserReportService` از gateway برای کلاینت QA دیده می‌شوند. این برخلاف `UserDeviceService` سیگنال‌کی است. `D-107` به این دو سرویس گسترش نمی‌یابد.
 
 اجراکننده نشست موبایل را با D-104 می‌سازد و RPC را با metadata `authorization: Bearer <accessToken>` می‌زند. metadata `x-user-id` را خودش نمی‌فرستد. gateway بعد از اعتبارسنجی توکن آن را می‌سازد، همان قراردادی که interceptor سرویس می‌خواند.
 
@@ -165,6 +172,16 @@ SOURCE: User Auth Service — Architecture Documentation | version: unversioned 
 نظرهای proto که مسیر REST را نام می‌برند با سند معماری یکی نیستند. سند معماری می‌گوید API کسب‌وکار فقط gRPC است. اجراکننده آن مسیرهای REST را نمی‌زند. `Q.UBS.002`
 
 SOURCE: Architecture Document — user-blocked-service | version: unversioned | §13 و §15 و §21 و §36.C
+
+## D-109 — ذخیرهٔ توکن پوش از gateway
+
+`notification.v1.UserDeviceService/SavePushToken` از gateway به کلاینت داده می‌شود. این سرویس با `UserDeviceService` سیگنال‌کی یکی نیست و `D-107` آن را بازنشسته نمی‌کند.
+
+کلاینت همان نشست موبایل `D-104` را می‌فرستد: metadata با نام `authorization` و مقدار `Bearer <accessToken>`. `x-user-id` را کلاینت نمی‌فرستد. gateway بعد از اعتبارسنجی آن را روی metadata می‌گذارد. آدرس و حالت TLS در `GATEWAY_GRPC_ADDR` و `GATEWAY_GRPC_PLAINTEXT` است و با `D-108` یکی است. proto در `k6/proto/notification/v1/user_device.proto` است و نام enum همان رشتهٔ دامنه است، مثل `ANDROID`.
+
+`POST /api/notifications/v1/user-devices/push-token` همان use case است و در این فاز سنجیده نمی‌شود. واحد کار سه سناریوی `PT.MNS.TOK.*` خودِ RPC است و نشانهٔ موفقیت وضعیت `OK` است.
+
+SOURCE: Messenger Notification Service — Business & System Architecture | version: unversioned | §15 و §21؛ SOURCE: user_device.proto | version: unversioned | UserDeviceService
 
 ## باز
 

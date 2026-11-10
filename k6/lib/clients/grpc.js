@@ -3,7 +3,11 @@ import { required } from '../runtime/env.js';
 import { wireCalls } from '../runtime/metrics.js';
 
 const client = new grpc.Client();
-client.load(['../../../../k6/proto'], 'blocked/v1/blocked.proto');
+client.load(
+  ['../../../../k6/proto'],
+  'blocked/v1/blocked.proto',
+  'notification/v1/user_device.proto',
+);
 
 let connected = false;
 
