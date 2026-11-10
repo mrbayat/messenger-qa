@@ -1,6 +1,6 @@
 # اجرای k6
 
-این راهنما برای `user-auth-service`، `signal-keys-service` و `messenger-notification-service` است. هر سناریوی شاخص یک فایل `PT.*.js` زیر `services/<service>/scripts/<capability>/` دارد. رفتار همان سناریو زیر `k6/lib/<service-slug>/` است. بقیهٔ `k6/lib/` موتور اجرا، کلاینت، و پیش‌شرط مشترک است.
+این راهنما برای `user-auth-service`، `signal-keys-service`، `user-blocked-service` و `messenger-notification-service` است. هر سناریوی شاخص یک فایل `PT.*.js` زیر `services/<service>/scripts/<capability>/` دارد. رفتار همان سناریو زیر `k6/lib/<service-slug>/` است. بقیهٔ `k6/lib/` موتور اجرا، کلاینت، و پیش‌شرط مشترک است.
 
 ## پیش‌نیاز
 
@@ -19,12 +19,12 @@ cp .env.example .env
 
 - `GATEWAY_BASE_URL` آدرس gateway، بدون اسلش آخر.
 - `OTP_CODE` کد ثابت qa.
-- با `SATURATION_ENABLED=true`، اتصال هر سیگنال اشباعی که همان سناریو در `SATURATION` نام برده است. نام‌ها `uas_primary`، `uas_replica`، `uas_redis`، `uas_lock`، `sks_primary`، `sks_replica`، `sks_redis`، `mns_primary`، `mns_replica` و `mns_redis` هستند.
-- `GATEWAY_GRPC_ADDR` برای `SavePushToken` اعلان. `D-109`. کلاینت Bearer می‌فرستد و `x-user-id` را نمی‌فرستد.
+- `GATEWAY_GRPC_ADDR` به شکل `host:port` و بدون scheme، برای gRPC مسدودسازی و `SavePushToken` اعلان. `GATEWAY_GRPC_PLAINTEXT` پیش‌فرض `false` است و فقط برای درگاه بدون TLS `true` می‌شود. کلاینت Bearer می‌فرستد و `x-user-id` را نمی‌فرستد. `D-108` و `D-109`
+- با `SATURATION_ENABLED=true`، اتصال هر سیگنال اشباعی که همان سناریو در `SATURATION` نام برده است. نام‌ها `uas_primary`، `uas_replica`، `uas_redis`، `uas_lock`، `sks_primary`، `sks_replica`، `sks_redis`، `mns_primary`، `mns_replica` و `mns_redis` هستند. مقدار `none` یعنی آن سناریو در فاز ۱ آستانهٔ اشباع عددی ندارد و نمونه‌گیر فقط تا پایان اجرا صبر می‌کند.
 
 `SATURATION_ENABLED` پیش‌فرض `true` است. `false` نمونه‌گیر Redis و PostgreSQL را اجرا نمی‌کند، آدرس آن اتصال‌ها لازم نیست، و قبول یا رد فقط از آستانهٔ k6 می‌آید. مقدار دیگری غیر از `true` و `false` اجرا را قبل از بار رد می‌کند.
 
-`PHONE_BASE` نه رقم بعد از `+989` است. هر اجرای تازه باید آن را حداقل به اندازهٔ جمعیت مصرف‌شده جلو ببرد، چون کاربر ساخته‌شده از API این فاز پاک نمی‌شود.
+`PHONE_BASE` نه رقم بعد از `+989` است. هر اجرای تازه باید آن را حداقل به اندازهٔ جمعیت مصرف‌شده جلو ببرد، چون کاربر ساخته‌شده از API این فاز پاک نمی‌شود. شناسهٔ هدف `user-blocked-service` هم از همین پایه ساخته می‌شود. اگر پایه عوض نشود، مسدودسازی تازه به مسیر تکرار می‌افتد.
 
 عددهای `PT_*` پیش‌فرض D-106 هستند. عوض کردنشان اجرا را از متن سناریو جدا می‌کند. آستانهٔ هر سناریو کلید خودش را دارد و از سناریوی دیگر ارث نمی‌برد.
 
@@ -35,6 +35,8 @@ cp .env.example .env
 ```text
 k6/run.sh PT.UAS.OTP.LOAD.001
 k6/run.sh PT.SKS.REG.LOAD.001
+k6/run.sh PT.UBS.BLK.LOAD.001
+k6/run.sh PT.MNS.TOK.LOAD.001
 ```
 
 `k6/run.sh` فایل `.env` را می‌خواند. با `SATURATION_ENABLED=true` نمونه‌گیر اشباع را کنار تست نگه می‌دارد و k6 را با `--include-system-env-vars` اجرا می‌کند. k6 متغیر محیط سیستم را خودش به اسکریپت نمی‌دهد.
@@ -52,7 +54,7 @@ k6 روی خروجی استاندارد برای هر آستانه `قبول` ی
 | `work_latency{phase:steady}` | تأخیر کار، بدون Think time. p95 و p99 با سقف همان سناریو سنجیده می‌شوند |
 | `work_timeout` | تعداد timeout. timeout هم ناموفق است و جدا شمرده می‌شود |
 | `correctness_failed` | نقض یکتایی کلید یا الگوی موج که جدا از نرخ خطا سناریو را رد می‌کند |
-| `wire_calls` | جمع درخواست HTTP اندازه‌گیری‌شده. نرخ میانگین نباید به ۵۰۰ در ثانیه برسد |
+| `wire_calls` | جمع درخواست HTTP و gRPC اندازه‌گیری‌شده. نرخ میانگین نباید به ۵۰۰ در ثانیه برسد |
 
 پنجرهٔ steady بعد از `RAMP_SECONDS` شروع می‌شود. در مدل موج همهٔ موج‌ها داخل پنجره‌اند. توقف ۱۰درصد خطا در k6 با آستانهٔ تجمعی `work_failed` بعد از `ERROR_ABORT_DELAY` است. در مدل موج، برقرار نبودن الگوی همان موج، موج بعدی را شروع نمی‌کند.
 
@@ -62,11 +64,12 @@ k6 روی خروجی استاندارد برای هر آستانه `قبول` ی
 
 ```text
 k6/lib/runtime/              موتور اجرا: env، متریک، آستانه، فاز، تعریف سناریو
-k6/lib/clients/              کلاینت HTTP و gRPC گیت‌وی
+k6/lib/clients/              کلاینت HTTP و کلاینت gRPC گیت‌وی
 k6/lib/session/              ورود واقعی و شناسهٔ کاربر مجازی
 k6/lib/signal/               ساخت کلید و ثبت دستگاه، فقط برای پیش‌شرط قبل از پنجره
 k6/lib/user-auth-service/    رفتار سناریوهای user-auth
 k6/lib/signal-keys-service/  رفتار سناریوهای signal-keys
+k6/lib/user-blocked-service/ رفتار سناریوهای user-blocked
 k6/lib/messenger-notification-service/  رفتار سناریوهای اعلان
 ```
 
@@ -74,6 +77,6 @@ k6/lib/messenger-notification-service/  رفتار سناریوهای اعلان
 - هر سرویس فقط رفتار پوشهٔ خودش را صدا می‌زند. ورود و ثبت دستگاه، که هر دو برای ساخت داده لازم دارند، در `session/` و `signal/` است.
 - ورود موبایل `otp/send` و `otp/verify` واقعی است. نشست وب از جریان QR ساخته می‌شود.
 - تماس HTTP فقط Bearer یا کوکی می‌فرستد. هدر `X-User-ID` را gateway می‌سازد.
+- تماس gRPC مسدودسازی و `SavePushToken` فقط metadata `authorization: Bearer` می‌فرستد. `x-user-id` را gateway می‌سازد. `D-108` و `D-109`
 - `UserDeviceService` سیگنال‌کی از این اجراکننده صدا زده نمی‌شود. `D-107`
-- `notification.v1.UserDeviceService/SavePushToken` از gateway صدا زده می‌شود. `D-109`
 - افزودن سناریوی سرویس بعد یعنی یک فایل نازک زیر `scripts/<capability>/`، رفتارش زیر `k6/lib/<service-slug>/`، و یک بلوک در `.env.example`. اگر رفتارش تکرار رفتار موجود همان سرویس است، تابع کار جدید لازم نیست.
