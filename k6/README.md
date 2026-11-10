@@ -1,6 +1,6 @@
 # اجرای k6
 
-این راهنما برای هر دو سرویس `user-auth-service` و `signal-keys-service` است. هر سناریوی شاخص یک فایل `PT.*.js` زیر `services/<service>/scripts/<capability>/` دارد. رفتار همان سناریو زیر `k6/lib/<service-slug>/` است. بقیهٔ `k6/lib/` موتور اجرا، کلاینت، و پیش‌شرط مشترک است.
+این راهنما برای `user-auth-service`، `signal-keys-service` و `messenger-notification-service` است. هر سناریوی شاخص یک فایل `PT.*.js` زیر `services/<service>/scripts/<capability>/` دارد. رفتار همان سناریو زیر `k6/lib/<service-slug>/` است. بقیهٔ `k6/lib/` موتور اجرا، کلاینت، و پیش‌شرط مشترک است.
 
 ## پیش‌نیاز
 
@@ -19,7 +19,8 @@ cp .env.example .env
 
 - `GATEWAY_BASE_URL` آدرس gateway، بدون اسلش آخر.
 - `OTP_CODE` کد ثابت qa.
-- با `SATURATION_ENABLED=true`، اتصال هر سیگنال اشباعی که همان سناریو در `SATURATION` نام برده است. نام‌ها `uas_primary`، `uas_replica`، `uas_redis`، `uas_lock`، `sks_primary`، `sks_replica` و `sks_redis` هستند.
+- با `SATURATION_ENABLED=true`، اتصال هر سیگنال اشباعی که همان سناریو در `SATURATION` نام برده است. نام‌ها `uas_primary`، `uas_replica`، `uas_redis`، `uas_lock`، `sks_primary`، `sks_replica`، `sks_redis`، `mns_primary`، `mns_replica` و `mns_redis` هستند.
+- `GATEWAY_GRPC_ADDR` برای `SavePushToken` اعلان. `D-109`. کلاینت Bearer می‌فرستد و `x-user-id` را نمی‌فرستد.
 
 `SATURATION_ENABLED` پیش‌فرض `true` است. `false` نمونه‌گیر Redis و PostgreSQL را اجرا نمی‌کند، آدرس آن اتصال‌ها لازم نیست، و قبول یا رد فقط از آستانهٔ k6 می‌آید. مقدار دیگری غیر از `true` و `false` اجرا را قبل از بار رد می‌کند.
 
@@ -61,16 +62,18 @@ k6 روی خروجی استاندارد برای هر آستانه `قبول` ی
 
 ```text
 k6/lib/runtime/              موتور اجرا: env، متریک، آستانه، فاز، تعریف سناریو
-k6/lib/clients/              کلاینت HTTP گیت‌وی
+k6/lib/clients/              کلاینت HTTP و gRPC گیت‌وی
 k6/lib/session/              ورود واقعی و شناسهٔ کاربر مجازی
 k6/lib/signal/               ساخت کلید و ثبت دستگاه، فقط برای پیش‌شرط قبل از پنجره
 k6/lib/user-auth-service/    رفتار سناریوهای user-auth
 k6/lib/signal-keys-service/  رفتار سناریوهای signal-keys
+k6/lib/messenger-notification-service/  رفتار سناریوهای اعلان
 ```
 
 - فایل سناریو زیر `services/<service>/scripts/` فقط شناسه را به رفتار همان سرویس وصل می‌کند.
 - هر سرویس فقط رفتار پوشهٔ خودش را صدا می‌زند. ورود و ثبت دستگاه، که هر دو برای ساخت داده لازم دارند، در `session/` و `signal/` است.
 - ورود موبایل `otp/send` و `otp/verify` واقعی است. نشست وب از جریان QR ساخته می‌شود.
 - تماس HTTP فقط Bearer یا کوکی می‌فرستد. هدر `X-User-ID` را gateway می‌سازد.
-- `UserDeviceService` از این اجراکننده صدا زده نمی‌شود. `D-107`
+- `UserDeviceService` سیگنال‌کی از این اجراکننده صدا زده نمی‌شود. `D-107`
+- `notification.v1.UserDeviceService/SavePushToken` از gateway صدا زده می‌شود. `D-109`
 - افزودن سناریوی سرویس بعد یعنی یک فایل نازک زیر `scripts/<capability>/`، رفتارش زیر `k6/lib/<service-slug>/`، و یک بلوک در `.env.example`. اگر رفتارش تکرار رفتار موجود همان سرویس است، تابع کار جدید لازم نیست.

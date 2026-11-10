@@ -90,6 +90,9 @@ CHECKS = {
     "sks_primary": lambda: ("signal-keys primary", pg_count(need("SKS_PG_PRIMARY_URL"), "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend'"), int(need("SKS_PG_PRIMARY_MAX"))),
     "sks_replica": lambda: ("signal-keys replica", pg_count(need("SKS_PG_REPLICA_URL"), "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend'"), int(need("SKS_PG_REPLICA_MAX"))),
     "sks_redis": lambda: ("signal-keys redis", redis_clients(need("SKS_REDIS_URL")), int(need("SKS_REDIS_MAX"))),
+    "mns_primary": lambda: ("messenger-notification primary", pg_count(need("MNS_PG_PRIMARY_URL"), "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend'"), int(need("MNS_PG_PRIMARY_MAX"))),
+    "mns_replica": lambda: ("messenger-notification replica", pg_count(need("MNS_PG_REPLICA_URL"), "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend'"), int(need("MNS_PG_REPLICA_MAX"))),
+    "mns_redis": lambda: ("messenger-notification redis", redis_clients(need("MNS_REDIS_URL")), int(need("MNS_REDIS_MAX"))),
 }
 
 

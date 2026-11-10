@@ -2,7 +2,7 @@
 
 مرجع مشخصات تست عملکرد میکروسرویس‌های پیام‌رسان. تیم QA از روی همین مشخصات اسکریپت می‌نویسد، تست را اجرا می‌کند و نتیجه را تحلیل می‌کند. مشخصات باید بدون تحلیل مجدد Business و بدون حدس زدن رفتار سیستم قابل پیاده‌سازی باشد.
 
-ساختار مخزن ثابت است. برای `user-auth-service` و `signal-keys-service` سند منبع و سناریوی Performance نوشته شده است. پیش‌فرض بار فاز ۱ در [D-106](docs/decisions.md) نشسته و اسکریپت k6 سناریوهای HTTP ‏`implemented` است. چهار سناریوی gRPC دستگاه طبق [D-107](docs/decisions.md) بازنشسته‌اند، چون آن RPC فقط بین سرویس‌هاست. این عددها SLO محصول نیستند و از ۵۰۰ درخواست در ثانیه نمی‌گذرند. اجرا با [راهنمای k6](k6/README.md) و فایل `.env` است. محیط `qa` و ورود واقعی برای توکن در [D-102](docs/decisions.md) و [D-104](docs/decisions.md) هستند. [D-103](docs/decisions.md) و [D-105](docs/decisions.md) هنوز بازند.
+ساختار مخزن ثابت است. برای `user-auth-service`، `signal-keys-service` و `messenger-notification-service` سند منبع و سناریوی Performance نوشته شده است. پیش‌فرض بار فاز ۱ در [D-106](docs/decisions.md) نشسته است. اسکریپت k6 سناریوهای HTTP دو سرویس اول و `SavePushToken` سرویس اعلان `implemented` است. چهار سناریوی gRPC دستگاه signal-keys طبق [D-107](docs/decisions.md) بازنشسته‌اند، چون آن RPC فقط بین سرویس‌هاست. `SavePushToken` اعلان از gateway دیده می‌شود. [D-109](docs/decisions.md). این عددها SLO محصول نیستند و از ۵۰۰ درخواست در ثانیه نمی‌گذرند. اجرا با [راهنمای k6](k6/README.md) و فایل `.env` است. محیط `qa` و ورود واقعی برای توکن در [D-102](docs/decisions.md) و [D-104](docs/decisions.md) هستند. [D-103](docs/decisions.md) و [D-105](docs/decisions.md) هنوز بازند.
 
 ## نقشه مخزن
 
