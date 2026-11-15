@@ -1,0 +1,106 @@
+syntax = "proto3";
+
+package user_account.external;
+
+option go_package = "user-account-service/proto/externalsvc";
+
+// UserAccountExternalService mirrors active HTTP APIs for clients via the
+// API gateway. Auth: metadata x-user-id injected by the gateway.
+service UserAccountExternalService {
+  // HTTP GET /profile
+  rpc GetUserProfile(GetUserProfileRequest) returns (GetUserProfileResponse);
+
+  // HTTP GET /profile/:userId
+  rpc GetUserProfileById(GetUserProfileByIdRequest) returns (GetUserProfileResponse);
+
+  // HTTP GET /profile/:userId/display-name
+  rpc GetDisplayName(GetDisplayNameRequest) returns (GetDisplayNameResponse);
+
+  // HTTP PUT /profile/name
+  rpc UpdateDisplayName(UpdateDisplayNameRequest) returns (UpdateDisplayNameResponse);
+
+  // HTTP PUT /profile/bio — empty bio clears it
+  rpc UpdateBio(UpdateBioRequest) returns (UpdateBioResponse);
+
+  // HTTP GET /privacy
+  rpc GetPrivacySettings(GetPrivacySettingsRequest) returns (GetPrivacySettingsResponse);
+
+  // HTTP PUT /privacy
+  rpc UpdatePrivacySettings(UpdatePrivacySettingsRequest) returns (UpdatePrivacySettingsResponse);
+
+  // HTTP GET /notifications
+  rpc GetNotificationSettings(GetNotificationSettingsRequest) returns (GetNotificationSettingsResponse);
+
+  // HTTP PUT /notifications
+  rpc UpdateNotificationSettings(UpdateNotificationSettingsRequest) returns (UpdateNotificationSettingsResponse);
+}
+
+message GetUserProfileRequest {}
+
+message GetUserProfileByIdRequest {
+  string targetUserId = 1;
+}
+
+message GetUserProfileResponse {
+  string displayName = 1;
+  string username = 2;
+  string bio = 3;
+  // RFC3339 UTC when set; empty when the user has no birth date.
+  string birthDate = 4;
+}
+
+message GetDisplayNameRequest {
+  string targetUserId = 1;
+}
+
+message GetDisplayNameResponse {
+  string displayName = 1;
+}
+
+message UpdateDisplayNameRequest {
+  string displayName = 1;
+}
+
+message UpdateDisplayNameResponse {}
+
+message UpdateBioRequest {
+  string bio = 1;
+}
+
+message UpdateBioResponse {}
+
+message GetPrivacySettingsRequest {}
+
+message GetPrivacySettingsResponse {
+  string lastSeenVisibility = 1;
+  string profilePhotoVisibility = 2;
+  string statusVisibility = 3;
+  bool readReceiptsEnabled = 4;
+  string callsVisibility = 5;
+  string groupsVisibility = 6;
+  bool twoStepVerificationPinEnabled = 7;
+}
+
+message UpdatePrivacySettingsRequest {
+  string lastSeenVisibility = 1;
+  string profilePhotoVisibility = 2;
+  string statusVisibility = 3;
+  bool readReceiptsEnabled = 4;
+  string callsVisibility = 5;
+  string groupsVisibility = 6;
+  bool twoStepVerificationPinEnabled = 7;
+}
+
+message UpdatePrivacySettingsResponse {}
+
+message GetNotificationSettingsRequest {}
+
+message GetNotificationSettingsResponse {
+  bool pushNotificationsEnabled = 1;
+}
+
+message UpdateNotificationSettingsRequest {
+  bool pushNotificationsEnabled = 1;
+}
+
+message UpdateNotificationSettingsResponse {}

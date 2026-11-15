@@ -1,0 +1,10 @@
+export const GET_USER_PROFILE = 'user_account.external.UserAccountExternalService/GetUserProfile';
+export const GET_USER_PROFILE_BY_ID = 'user_account.external.UserAccountExternalService/GetUserProfileById';
+export const GET_DISPLAY_NAME = 'user_account.external.UserAccountExternalService/GetDisplayName';
+export const UPDATE_DISPLAY_NAME = 'user_account.external.UserAccountExternalService/UpdateDisplayName';
+export const UPDATE_BIO = 'user_account.external.UserAccountExternalService/UpdateBio';
+export const GET_PRIVACY = 'user_account.external.UserAccountExternalService/GetPrivacySettings';
+export const UPDATE_PRIVACY = 'user_account.external.UserAccountExternalService/UpdatePrivacySettings';
+export const GET_NOTIFICATION = 'user_account.external.UserAccountExternalService/GetNotificationSettings';
+export const UPDATE_NOTIFICATION = 'user_account.external.UserAccountExternalService/UpdateNotificationSettings';
+export const BLOCK_USER = 'blocked.v1.BlockedUserService/BlockUser';

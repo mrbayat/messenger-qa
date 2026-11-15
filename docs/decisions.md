@@ -20,6 +20,7 @@
 | D-107 | `UserDeviceService` سیگنال‌کی فقط بین سرویس‌هاست. اجراکنندهٔ QA آن را مستقیم نمی‌زند و چهار سناریوی `PT.SKS.DEV.*` بازنشسته‌اند. جزئیات زیر همین شناسه است | accepted | 2026-11-09 |
 | D-108 | `BlockedUserService` و `UserReportService` از gateway دیده می‌شوند و اجراکننده آن‌ها را با gRPC می‌زند. جزئیات زیر همین شناسه است | accepted | 2026-11-10 |
 | D-109 | `notification.v1.UserDeviceService/SavePushToken` از gateway دیده می‌شود. کلاینت Bearer می‌فرستد و `x-user-id` را gateway می‌سازد. جزئیات زیر همین شناسه است | accepted | 2026-11-10 |
+| D-110 | `UserAccountExternalService` از gateway دیده می‌شود. کلاینت Bearer می‌فرستد و `x-user-id` را gateway می‌سازد. سرویس داخلی حساب زده نمی‌شود. جزئیات زیر همین شناسه است | accepted | 2026-11-15 |
 
 ## D-106 — پیش‌فرض بار فاز ۱
 
@@ -81,8 +82,13 @@
 | `PT.MNS.TOK.LOAD.001` | `P-LOOP`. هر تکرار توکن تازهٔ ۶۴نویسه با بستر `ANDROID` |
 | `PT.MNS.TOK.STRESS.001` | `P-WAVE`. توکن‌های متمایز یک کاربر. همهٔ پاسخ‌ها `OK`. گذردهی `>= 1` پاسخ در ثانیه |
 | `PT.MNS.TOK.SOAK.001` | closed با ۱۰ فراخوان. Think time برابر ۵ ثانیه. Ramp-up برابر ۶۰ ثانیه. Steady state برابر ۱۵ دقیقه. هر تکرار توکن تازه. گذردهی `>= 1` در ثانیه |
+| `PT.UAC.PRF.STRESS.001` | `P-WAVE`. نام‌های متمایز یک کاربر. همهٔ پاسخ‌ها `OK`. گذردهی `>= 1` پاسخ در ثانیه |
+| `PT.UAC.PRF.SOAK.001` | closed با ۱۰ فراخوان. Think time برابر ۵ ثانیه. Ramp-up برابر ۶۰ ثانیه. Steady state برابر ۱۵ دقیقه. هر تکرار نام تازه. گذردهی `>= 1` در ثانیه |
+| `PT.UAC.PRV.STRESS.001` | `P-WAVE`. جایگزینی کامل حریم یک کاربر. همهٔ پاسخ‌ها `OK`. گذردهی `>= 1` پاسخ در ثانیه |
+| `PT.UAC.PRV.SOAK.001` | closed با ۱۰ فراخوان. Think time برابر ۵ ثانیه. Ramp-up برابر ۶۰ ثانیه. Steady state برابر ۱۵ دقیقه. هر تکرار مجموعهٔ کامل. گذردهی `>= 1` در ثانیه |
+| `PT.UAC.NTF.STRESS.001` | `P-WAVE`. پرچم‌های یک کاربر. همهٔ پاسخ‌ها `OK`. گذردهی `>= 1` پاسخ در ثانیه |
 
-`PT.UAS.CHK.LOAD.001`، `PT.SKS.PEER.LOAD.001`، `PT.SKS.OPK.LOAD.002`، و `PT.UBS.BLK.LOAD.002` همان `P-LOOP` هستند و استثنای عددی ندارند. `PT.UBS.BLK.LOAD.002` جفت را پیش از پنجره می‌سازد و در پنجره همان جفت را تکرار می‌کند.
+`PT.UAS.CHK.LOAD.001`، `PT.SKS.PEER.LOAD.001`، `PT.SKS.OPK.LOAD.002`، و `PT.UBS.BLK.LOAD.002` همان `P-LOOP` هستند و استثنای عددی ندارند. `PT.UBS.BLK.LOAD.002` جفت را پیش از پنجره می‌سازد و در پنجره همان جفت را تکرار می‌کند. `PT.UAC.PRF.LOAD.001` تا `PT.UAC.PRF.LOAD.006`، `PT.UAC.PRV.LOAD.001`، `PT.UAC.PRV.LOAD.002`، `PT.UAC.NTF.LOAD.001` و `PT.UAC.NTF.LOAD.002` هم همان `P-LOOP` هستند.
 
 Ramp-down در همین سناریوها `not applicable` می‌ماند.
 
@@ -113,16 +119,19 @@ Redis، اگر سیگنال سناریو Redis باشد: فیلد `connected_cli
 | messenger-notification Primary | ۲۰ | `<= 16` |
 | messenger-notification Replica | ۴۰ | `<= 32` |
 | messenger-notification Redis | ۱۰۰ | `<= 80` |
+| user-account Primary | ۲۰ | `<= 16` |
+| user-account Replica | ۴۰ | `<= 32` |
+| user-account Redis | ۱۰ | `<= 8` |
 
 `user-blocked-service` در سند معماری سقف pool را عدد نداده و فقط گفته poolها قابل تنظیم‌اند. تا رسیدن آن عدد، سناریوهای این سرویس `SATURATION=none` دارند و نمونه‌گیر برایشان آستانه نمی‌سنجد. گذردهی و تأخیر و خطا همان پروفایل‌های این تصمیم است. این استثنا SLO نیست. `Q.UBS.001`
 
 SOURCE: Architecture Document — user-blocked-service | version: unversioned | §30
 
-مسیر نوشتنی Primary را می‌سنجد. مسیر خواندنی Replica را. `PT.UAS.OTP.LOAD.002` و `PT.UAS.QR.LOAD.002` فقط Redis را، چون مسیر داغشان PostgreSQL نیست. `PT.UAS.OTP.LOAD.001` و `PT.UAS.QR.LOAD.001` هم Primary و هم Redis را. `PT.UAS.OTP.LOAD.003` هم Primary و Redis خود user-auth را می‌سنجد و هم Primary و Redis سیگنال‌کی را، چون `DeleteUser` پیش از پاسخ HTTP برمی‌گردد. `PT.UAS.QR.LOAD.003` Redis کاربر و Replica سیگنال‌کی را می‌سنجد، چون رد شدن approve نشست نمی‌نویسد و `CountUserDevices` از Replica خوانده می‌شود. `PT.UAS.DLO.LOAD.001` و `PT.UAS.WLO.LOAD.001` هم Primary کاربر را می‌سنجند و هم Primary و Redis سیگنال‌کی را، چون `LogoutWebDevice` پیش از پاسخ HTTP برمی‌گردد و شکست Redis بعد از commit پاسخ را ناموفق می‌کند. ثبت، برچسب، و بقیهٔ مسیرهای HTTP سیگنال‌کی هم Primary و هم Redis را می‌سنجند، چون شکست Redis بعد از commit پاسخ را ناموفق می‌کند. سه سناریوی `PT.MNS.TOK.*` هم Primary و هم Redis اعلان را می‌سنجند، چون upsert و `DEL` با هم تمام می‌شوند و انتظار هر دو داخل Latency است. Replica اعلان روی مسیر ذخیره نیست. شکست `DEL` پاسخ `OK` را ناموفق نمی‌کند. `PT.UAS.REF.STRESS.001` علاوه بر Primary، در هر موج شمار نشست‌های `wait_event_type = 'Lock'` را می‌خواند و آستانه‌اش `<= 10` است، برابر عرض موج.
+مسیر نوشتنی Primary را می‌سنجد. مسیر خواندنی Replica را. `PT.UAS.OTP.LOAD.002` و `PT.UAS.QR.LOAD.002` فقط Redis را، چون مسیر داغشان PostgreSQL نیست. `PT.UAS.OTP.LOAD.001` و `PT.UAS.QR.LOAD.001` هم Primary و هم Redis را. `PT.UAS.OTP.LOAD.003` هم Primary و Redis خود user-auth را می‌سنجد و هم Primary و Redis سیگنال‌کی را، چون `DeleteUser` پیش از پاسخ HTTP برمی‌گردد. `PT.UAS.QR.LOAD.003` Redis کاربر و Replica سیگنال‌کی را می‌سنجد، چون رد شدن approve نشست نمی‌نویسد و `CountUserDevices` از Replica خوانده می‌شود. `PT.UAS.DLO.LOAD.001` و `PT.UAS.WLO.LOAD.001` هم Primary کاربر را می‌سنجند و هم Primary و Redis سیگنال‌کی را، چون `LogoutWebDevice` پیش از پاسخ HTTP برمی‌گردد و شکست Redis بعد از commit پاسخ را ناموفق می‌کند. ثبت، برچسب، و بقیهٔ مسیرهای HTTP سیگنال‌کی هم Primary و هم Redis را می‌سنجند، چون شکست Redis بعد از commit پاسخ را ناموفق می‌کند. سه سناریوی `PT.MNS.TOK.*` هم Primary و هم Redis اعلان را می‌سنجند، چون upsert و `DEL` با هم تمام می‌شوند و انتظار هر دو داخل Latency است. Replica اعلان روی مسیر ذخیره نیست. شکست `DEL` پاسخ `OK` را ناموفق نمی‌کند. `PT.UAS.REF.STRESS.001` علاوه بر Primary، در هر موج شمار نشست‌های `wait_event_type = 'Lock'` را می‌خواند و آستانه‌اش `<= 10` است، برابر عرض موج. خواندن پروفایل، نام نمایشی، حریم و اعلان حساب (`PT.UAC.PRF.LOAD.001` تا `PT.UAC.PRF.LOAD.004`، `PT.UAC.PRV.LOAD.001`، `PT.UAC.NTF.LOAD.001`) Replica و Redis را می‌سنجد. `PT.UAC.PRF.LOAD.003` همان Redis را برای `SISMEMBER` هم می‌خواند. نوشتن نام، بیو، حریم و اعلان Replica را پیش از upsert، Primary را برای نوشتن، و Redis را برای `DEL` یا `SET` ناهمگام می‌سنجد. آن کار ناهمگام داخل Latency پاسخ نیست و شکستش `OK` را ناموفق نمی‌کند.
 
-رشد ردیف در دو سناریوی soak شمرده و کنار گزارش نوشته می‌شود. آستانهٔ قبولی ندارد، چون سند سقف نگهداری نداده است. `PT.MNS.TOK.SOAK.001` رشد ردیف را نمی‌شمارد، چون کلید اصلی `user_id` است و تکرار ردیف تازه نمی‌سازد.
+رشد ردیف در دو سناریوی soak شمرده و کنار گزارش نوشته می‌شود. آستانهٔ قبولی ندارد، چون سند سقف نگهداری نداده است. `PT.MNS.TOK.SOAK.001` رشد ردیف را نمی‌شمارد، چون کلید اصلی `user_id` است و تکرار ردیف تازه نمی‌سازد. `PT.UAC.PRF.SOAK.001` و `PT.UAC.PRV.SOAK.001` هم ردیف تازه نمی‌سازند.
 
-SOURCE سقف pool: config.develop.yaml | version: unversioned | postgres و redis؛ SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §20.3؛ SOURCE: Messenger Notification Service — Business & System Architecture | version: unversioned | §18 و §27 و §30
+SOURCE سقف pool: config.develop.yaml | version: unversioned | postgres و redis؛ SOURCE: Signal Keys Service — Architecture & Design Reference | 2.0.0 | §20.3؛ SOURCE: Messenger Notification Service — Business & System Architecture | version: unversioned | §18 و §27 و §30؛ SOURCE: User Account Service — Architecture Document | version: unversioned | §26 و §29
 
 ## D-101 — ابزار اسکریپت
 
@@ -182,6 +191,16 @@ SOURCE: Architecture Document — user-blocked-service | version: unversioned | 
 `POST /api/notifications/v1/user-devices/push-token` همان use case است و در این فاز سنجیده نمی‌شود. واحد کار سه سناریوی `PT.MNS.TOK.*` خودِ RPC است و نشانهٔ موفقیت وضعیت `OK` است.
 
 SOURCE: Messenger Notification Service — Business & System Architecture | version: unversioned | §15 و §21؛ SOURCE: user_device.proto | version: unversioned | UserDeviceService
+
+## D-110 — حساب خارجی از gateway
+
+`user_account.external.UserAccountExternalService` از gateway به کلاینت داده می‌شود. نه RPC همین سرویس سطح این فاز هستند: `GetUserProfile`، `GetUserProfileById`، `GetDisplayName`، `UpdateDisplayName`، `UpdateBio`، `GetPrivacySettings`، `UpdatePrivacySettings`، `GetNotificationSettings` و `UpdateNotificationSettings`.
+
+کلاینت نشست موبایل `D-104` را می‌فرستد: metadata با نام `authorization` و مقدار `Bearer <accessToken>`. `x-user-id` و `x-api-key` را کلاینت نمی‌فرستد. gateway بعد از اعتبارسنجی `x-user-id` را می‌سازد. آدرس و حالت TLS در `GATEWAY_GRPC_ADDR` و `GATEWAY_GRPC_PLAINTEXT` است و با `D-108` یکی است. proto در `k6/proto/user_account/external/user_account_external.proto` است.
+
+`UserAccountInternalService` از gateway به کلاینت داده نمی‌شود و اجراکننده آن را نمی‌زند. نظر proto که مسیر HTTP را نام می‌برد با سند معماری یکی نیست. سند می‌گوید قرارداد عمومی فقط gRPC است. اجراکننده آن مسیرها را نمی‌زند. `Q.UAC.001`
+
+SOURCE: User Account Service — Architecture Document | version: unversioned | §13 و §14 و §20
 
 ## باز
 
