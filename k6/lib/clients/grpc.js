@@ -7,6 +7,7 @@ client.load(
   ['../../../../k6/proto'],
   'blocked/v1/blocked.proto',
   'notification/v1/user_device.proto',
+  'user_account/external/user_account_external.proto',
 );
 
 let connected = false;

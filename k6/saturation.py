@@ -93,6 +93,9 @@ CHECKS = {
     "mns_primary": lambda: ("messenger-notification primary", pg_count(need("MNS_PG_PRIMARY_URL"), "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend'"), int(need("MNS_PG_PRIMARY_MAX"))),
     "mns_replica": lambda: ("messenger-notification replica", pg_count(need("MNS_PG_REPLICA_URL"), "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend'"), int(need("MNS_PG_REPLICA_MAX"))),
     "mns_redis": lambda: ("messenger-notification redis", redis_clients(need("MNS_REDIS_URL")), int(need("MNS_REDIS_MAX"))),
+    "uac_primary": lambda: ("user-account primary", pg_count(need("UAC_PG_PRIMARY_URL"), "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend'"), int(need("UAC_PG_PRIMARY_MAX"))),
+    "uac_replica": lambda: ("user-account replica", pg_count(need("UAC_PG_REPLICA_URL"), "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend'"), int(need("UAC_PG_REPLICA_MAX"))),
+    "uac_redis": lambda: ("user-account redis", redis_clients(need("UAC_REDIS_URL")), int(need("UAC_REDIS_MAX"))),
 }
 
 
