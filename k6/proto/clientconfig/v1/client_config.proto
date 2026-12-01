@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package messenger.appconfig.v1;
+
+option go_package = "app-config-service/gen/proto/clientconfig/v1;clientconfigv1";
+
+import "google/protobuf/timestamp.proto";
+
+service ClientConfigService {
+  rpc GetActiveClientConfig(GetActiveClientConfigRequest) returns (GetActiveClientConfigResponse);
+}
+
+message GetActiveClientConfigRequest {
+  int64 if_none_match_version = 1;
+}
+
+message GetActiveClientConfigResponse {
+  bool not_modified = 1;
+  string etag = 2;
+  int64 version = 3;
+  string platform = 4;
+  google.protobuf.Timestamp published_at = 5;
+  bytes config_json = 6;
+}

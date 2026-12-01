@@ -8,6 +8,7 @@ client.load(
   'blocked/v1/blocked.proto',
   'notification/v1/user_device.proto',
   'user_account/external/user_account_external.proto',
+  'clientconfig/v1/client_config.proto',
 );
 
 let connected = false;
@@ -23,9 +24,12 @@ function connect() {
   connected = true;
 }
 
-function callParams(session) {
+function callParams(session, extraMetadata) {
   return {
-    metadata: { authorization: `Bearer ${session.accessToken}` },
+    metadata: Object.assign(
+      { authorization: `Bearer ${session.accessToken}` },
+      extraMetadata || {},
+    ),
     timeout: required('GRPC_TIMEOUT'),
   };
 }
@@ -34,23 +38,23 @@ function settled(res, started) {
   return { res, latencyMs: Date.now() - started };
 }
 
-export function invoke(method, body, session, measured) {
+export function invoke(method, body, session, measured, extraMetadata) {
   connect();
   if (measured) {
     wireCalls.add(1);
   }
   const started = Date.now();
   try {
-    return settled(client.invoke(method, body, callParams(session)), started);
+    return settled(client.invoke(method, body, callParams(session, extraMetadata)), started);
   } catch (error) {
     return { res: null, latencyMs: Date.now() - started, error };
   }
 }
 
-export async function invokeAll(method, bodies, session) {
+export async function invokeAll(method, bodies, session, extraMetadata) {
   connect();
   wireCalls.add(bodies.length);
-  const params = callParams(session);
+  const params = callParams(session, extraMetadata);
   const calls = bodies.map((body) => {
     const started = Date.now();
     return client.asyncInvoke(method, body, params).then(

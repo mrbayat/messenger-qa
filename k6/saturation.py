@@ -98,6 +98,8 @@ CHECKS = {
     "uac_redis": lambda: ("user-account redis", redis_clients(need("UAC_REDIS_URL")), int(need("UAC_REDIS_MAX"))),
     "mav_replica": lambda: ("messenger-app-version replica", pg_count(need("MAV_REPLICA_PG_URL"), "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend'"), int(need("MAV_REPLICA_PG_MAX"))),
     "mav_redis": lambda: ("messenger-app-version redis", redis_clients(need("MAV_REDIS_URL")), int(need("MAV_REDIS_MAX"))),
+    "mac_replica": lambda: ("messenger-app-config replica", pg_count(need("MAC_PG_REPLICA_URL"), "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend'"), int(need("MAC_PG_REPLICA_MAX"))),
+    "mac_redis": lambda: ("messenger-app-config redis", redis_clients(need("MAC_REDIS_URL")), int(need("MAC_REDIS_MAX"))),
 }
 
 

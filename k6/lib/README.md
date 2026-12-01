@@ -14,5 +14,6 @@
 | `messenger-notification-service/` | آماده‌سازی، درخواست، و شرط پاسخ سناریوهای اعلان |
 | `user-account-service/` | آماده‌سازی، درخواست، و شرط پاسخ سناریوهای حساب |
 | `messenger-app-version-service/` | آماده‌سازی، درخواست، و شرط پاسخ سناریوهای `check-update` |
+| `messenger-app-config-service/` | آماده‌سازی، درخواست، و شرط پاسخ سناریوهای `GetActiveClientConfig` (`D-111`) |
 
 فایل نازک هر سناریو زیر `services/<service-slug>/scripts/` می‌ماند و فقط شناسه را به رفتار همین‌جا وصل می‌کند. ورود و ثبت دستگاه در `session/` و `signal/` مانده‌اند چون هر دو سرویس قبل از پنجره به آن‌ها نیاز دارند. این دو پوشه سناریو نیستند.

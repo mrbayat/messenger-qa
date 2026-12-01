@@ -21,6 +21,7 @@
 | D-108 | `BlockedUserService` و `UserReportService` از gateway دیده می‌شوند و اجراکننده آن‌ها را با gRPC می‌زند. جزئیات زیر همین شناسه است | accepted | 2026-11-10 |
 | D-109 | `notification.v1.UserDeviceService/SavePushToken` از gateway دیده می‌شود. کلاینت Bearer می‌فرستد و `x-user-id` را gateway می‌سازد. جزئیات زیر همین شناسه است | accepted | 2026-11-10 |
 | D-110 | `UserAccountExternalService` از gateway دیده می‌شود. کلاینت Bearer می‌فرستد و `x-user-id` را gateway می‌سازد. سرویس داخلی حساب زده نمی‌شود. جزئیات زیر همین شناسه است | accepted | 2026-11-15 |
+| D-111 | `messenger.appconfig.v1.ClientConfigService/GetActiveClientConfig` از gateway با gRPC دیده می‌شود. کلاینت metadataهای `authorization: Bearer <accessToken>` و `x-client-platform` را می‌فرستد و `x-user-id` را gateway می‌سازد. جزئیات زیر همین شناسه است | accepted | 2026-12-01 |
 
 ## D-106 — پیش‌فرض بار فاز ۱
 
@@ -124,6 +125,8 @@ Redis، اگر سیگنال سناریو Redis باشد: فیلد `connected_cli
 | user-account Redis | ۱۰ | `<= 8` |
 | messenger-app-version Replica | ۲۵ | `<= 20` |
 | messenger-app-version Redis | ۵۰ | `<= 40` |
+| messenger-app-config Replica | ۴۰ | `<= 32` |
+| messenger-app-config Redis | ۵۰ | `<= 40` |
 
 `user-blocked-service` در سند معماری سقف pool را عدد نداده و فقط گفته poolها قابل تنظیم‌اند. تا رسیدن آن عدد، سناریوهای این سرویس `SATURATION=none` دارند و نمونه‌گیر برایشان آستانه نمی‌سنجد. گذردهی و تأخیر و خطا همان پروفایل‌های این تصمیم است. این استثنا SLO نیست. `Q.UBS.001`
 
@@ -203,6 +206,14 @@ SOURCE: Messenger Notification Service — Business & System Architecture | vers
 `UserAccountInternalService` از gateway به کلاینت داده نمی‌شود و اجراکننده آن را نمی‌زند. نظر proto که مسیر HTTP را نام می‌برد با سند معماری یکی نیست. سند می‌گوید قرارداد عمومی فقط gRPC است. اجراکننده آن مسیرها را نمی‌زند. `Q.UAC.001`
 
 SOURCE: User Account Service — Architecture Document | version: unversioned | §13 و §14 و §20
+
+## D-111 — دریافت کانفیگ فعال کلاینت از gateway
+
+`messenger.appconfig.v1.ClientConfigService/GetActiveClientConfig` از gateway با gRPC به کلاینت داده می‌شود. سرویس سلامت gRPC (`grpc.health.v1.Health`) خارج از محدودهٔ این فاز است.
+
+کلاینت نشست موبایل `D-104` را می‌فرستد: metadataهای `authorization: Bearer <accessToken>` و `x-client-platform` (مانند `android`، `ios`، `web` یا `desktop`). metadata `x-user-id` را کلاینت نمی‌فرستد؛ gateway بعد از اعتبارسنجی توکن آن را تزریق می‌کند. آدرس و حالت TLS در `GATEWAY_GRPC_ADDR` و `GATEWAY_GRPC_PLAINTEXT` است و با `D-108` یکی است. proto اجرا در `k6/proto/clientconfig/v1/client_config.proto` است.
+
+SOURCE: client_config.proto | version: unversioned | ClientConfigService؛ SOURCE: messenger-app-config-service | interceptor/auth.go و clientconfig/handler.go
 
 ## باز
 
