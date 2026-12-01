@@ -68,6 +68,10 @@ SOURCE: User Auth Service — REST API Reference | version: unversioned | §4.2�
 | `POST /api/auth/v1/token/refresh` | HTTP از gateway | چرخش refresh | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.13 |
 | `POST /api/auth/v1/devices/logout` | HTTP از gateway؛ موبایل با `Authorization: Bearer` | خروج یک دستگاه وب همان کاربر | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.5؛ شکل هدر: Q.UAS.001 |
 | `POST /api/auth/v1/web/logout` | HTTP از gateway؛ وب با کوکی `accessToken` و `refreshToken` | خروج نشست فعلی وب و پاک کردن کوکی | SOURCE: User Auth Service — REST API Reference \| version: unversioned \| §4.12؛ شکل کوکی: Q.UAS.001 |
+| `POST /api/auth/v1/logout` | HTTP از gateway؛ موبایل با `Authorization: Bearer` | خروج کامل موبایل و پاک کردن دستگاه‌ها در signal-keys (`DeleteUser`) | SOURCE: User Auth Service — REST API Reference \| `POST /api/auth/v1/logout` |
+| `POST /api/auth/v1/two-step/enable` | HTTP از gateway؛ موبایل با `Authorization: Bearer` | فعال‌سازی یا به‌روزرسانی PIN شش‌رقمی و ایمیل بازیابی | SOURCE: User Auth Service — REST API Reference \| `POST /api/auth/v1/two-step/enable` |
+| `POST /api/auth/v1/two-step/disable` | HTTP از gateway؛ موبایل با `Authorization: Bearer` | غیرفعال‌سازی تأیید دومرحله‌ای پس از بررسی PIN فعلی | SOURCE: User Auth Service — REST API Reference \| `POST /api/auth/v1/two-step/disable` |
+| `POST /api/auth/v1/two-step/verify` | HTTP از gateway؛ عمومی (با `challengeToken`) | تکمیل ورود موبایل برای کاربر دارای 2FA، حذف دستگاه‌ها (`DeleteUser`) و صدور توکن | SOURCE: User Auth Service — REST API Reference \| `POST /api/auth/v1/two-step/verify` |
 
 مصرف `user-auth.refresh-token.cleanup` در سند است و در این فاز سناریو ندارد.
 

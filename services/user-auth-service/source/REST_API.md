@@ -1,147 +1,106 @@
-# User Auth Service — REST API Reference
+# user-auth-service — REST API
 
-> Contract documentation for all HTTP endpoints of `user-auth-service`.
-> Derived from handlers, DTOs, validators, and use cases in the source tree.
-> Last aligned with: `internal/adapter/http`, `internal/application/dto`, `pkg/validator`,
-> refresh rotation (`jti` + durable successor + replay `GET`), and the signal-keys
-> `UserDeviceService` gRPC client (device count / logout / wipe). There is no local
-> `user_devices` table.
+Base path: `/api/auth/v1`  
+Health: `GET /health` (outside the auth group)
+
+Gateway trust headers (not verified here): `X-User-ID`, `X-User-Role`, `X-Device-ID`.
 
 ---
 
 ## 1. Conventions
 
-### 1.1 Base paths
+### Response envelope
 
-| Area | Prefix |
-|------|--------|
-| Application API | `/api/auth/v1` |
-| Health | `/health` (no API prefix) |
-
-### 1.2 Response envelope
-
-All application endpoints return:
+Most handlers return:
 
 ```json
-{ "data": <payload> }
+{ "data": { } }
 ```
 
-- Success with no payload → `{ "data": {} }`
-- Error responses use the same envelope with an empty object: `{ "data": {} }`
-- **Exception:** `GET /health` returns a flat JSON object (no `data` wrapper)
+- Success with payload: `{ "data": <object> }`
+- Success with empty body: `{ "data": {} }`
+- Typical errors: `{ "data": {} }` with HTTP status only (no `error` object)
 
-Most endpoints still have no structured error body. Clients of those routes must rely on **HTTP status codes**.
-
-**Refresh only.** Failures on `POST /api/auth/v1/token/refresh` add an `error` object **beside** `data` (additive — `data` stays `{}`). Other endpoints do not emit `error`.
+**Exception — refresh token:** failures include a machine-readable `error` object:
 
 ```json
 {
   "data": {},
   "error": {
-    "code": "REFRESH_TOKEN_STALE",
-    "terminal": false,
-    "message": "Could not refresh the session. Please retry."
+    "code": "REFRESH_…",
+    "terminal": true,
+    "message": "…"
   }
 }
 ```
 
-On that endpoint, `error.terminal` is the logout signal — not the HTTP status. See §4.13.
+`terminal=true` means the client should treat the session as ended and log out; `terminal=false` means transient/retryable.
 
-### 1.3 Nullability
+### Cookies (Web)
 
-- JSON request fields marked **required** must be present and non-empty (after binding validation).
-- Omitted optional fields are treated as empty / absent.
-- There is no explicit `null` support; sending `null` for a string field fails validation where `required` or custom validators apply.
-- Response fields may be omitted when empty (`omitempty` where noted).
+| Cookie | Flags |
+|--------|-------|
+| `accessToken` | HttpOnly, Secure, SameSite=Strict, Path=/ |
+| `refreshToken` | HttpOnly, Secure, SameSite=Strict, Path=/ |
 
-### 1.4 Authentication model
+Set on QR complete and Web refresh; cleared on Web logout.
 
-| Mechanism | Headers / cookies | Used by |
-|-----------|-------------------|---------|
-| Gateway identity | `X-User-ID` (UUID), `X-User-Role` on role-gated routes, `X-Device-ID` on web logout | Protected routes |
-| Web session cookies | `accessToken`, `refreshToken` (`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`, `Max-Age` = YAML `auth.jwt.web.access_ttl` / `refresh_ttl`) | Set by QR complete / web refresh; cleared by web logout |
-| Mobile refresh body | `{ "refreshToken": "<jwt>" }` | Mobile token refresh |
+### Validation (common)
 
-**Trust boundary:** `X-User-ID` / `X-User-Role` / `X-Device-ID` are injected by the upstream gateway after access-token validation. This service does **not** verify the access JWT on any route.
+| Field | Rule |
+|-------|------|
+| `contact` | Iran mobile: `+989` + 9 digits (`^\+989\d{9}$`) |
+| `otpCode` | 6 digits (`^[0-9]{6}$`) |
+| `pinCode` | 6 digits (`^[0-9]{6}$`) |
+| `email` (OTP optional) | `otp_email` — valid email on `gmail.com` or `*.ir` |
+| `email` / `recoveryEmail` | required `auth_email` — valid email (max 254 chars) |
+| `challengeToken` | required non-empty string |
+| `deviceId` / `pairingToken` | UUIDv7 |
+| `X-User-ID` | parseable UUID (middleware → **400** if missing/invalid) |
+| `X-Device-ID` | UUIDv7 (middleware → **400** if missing/invalid) |
+| `refreshToken` body | optional; if present, JWT shape (`a.b.c`), max 4096 chars |
 
-**Middleware order on protected routes:** `ExtractUserID` (missing / non-UUID → **400**) → `ExtractUserRole` (stores the header, never rejects) or `ExtractDeviceID` (missing / non-UUIDv7 → **400**) → handler. Role checks happen inside the handler (mismatch → **401**).
-
-| Role enum | Value |
-|-----------|-------|
-| Mobile user | `user.mobile` |
-| Web user | `user.web` |
-
----
-
-## 2. Shared field catalog
-
-Reusable field rules referenced by endpoints below.
-
-| Field | Type | Required | Length | Pattern / regex | Notes |
-|-------|------|----------|--------|-----------------|-------|
-| `contact` | `string` | yes (where used) | exactly **13** chars when valid | `^\+989\d{9}$` | Iranian mobile only, e.g. `+989372859855`. Email is **not** accepted. |
-| `otpCode` | `string` | yes | exactly **6** | `^[0-9]{6}$` | Numeric OTP |
-| `deviceId` | `string` | yes (where used) | exactly **36** | RFC 4122 UUIDv7 (`uuid.Parse` + version 7) | Device identifier (generated by this service at OTP verify / QR complete) |
-| `pairingToken` | `string` | yes (where used) | exactly **36** | RFC 4122 UUIDv7 (`uuid.Parse` + version 7) | Issued by `/qr/request` |
-| `refreshToken` (body) | `string` | optional | **1–4096** when present | `^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$` | Structural JWT only; signature checked later |
-| `X-User-ID` | header `string` | when middleware applied | UUID form | RFC 4122 UUID (`uuid.Parse`) | Invalid / missing → **400** |
-| `X-User-Role` | header `string` | for role-gated routes | — | compared exactly to role enum | Wrong / missing role → **401** on role checks |
-| `X-Device-ID` | header `string` | `/web/logout` | exactly **36** | RFC 4122 UUIDv7 (`uuid.Parse` + version 7) | Invalid / missing → **400** |
-| `email` | `string` | yes (where used) | ≤ **254** | `auth_email` (local ≤ 64, multi-label domain, alphabetic TLD 2–63) | Normalized to lowercase before store; uniqueness enforced |
-
-### QR status enum
-
-| Value | Meaning |
-|-------|---------|
-| `pending` | Pairing token created, awaiting mobile approval |
-| `approved` | Mobile approved; web may call `/qr/complete` |
-| `expired` | Token missing/expired in cache (status poll maps cache-miss to `expired`) |
+Roles: `user.mobile`, `user.web`.
 
 ---
 
-## 3. Shared HTTP status codes
+## 2. Route index
 
-| Status | When |
-|--------|------|
-| **200** | Success |
-| **400** | Validation failure, or any use-case failure on endpoints that map every error to 400 (`/otp/verify`, `/check-user`, `/qr/approve`, `/qr/complete`, most `/web/logout` failures). On those endpoints 400 also covers infrastructure faults (Postgres, Redis, signal-keys gRPC) |
-| **401** | Wrong role, or refresh domain failures |
-| **404** | Device logout: signal-keys `LogoutWebDevice` returned `NOT_FOUND`. Email change: no active user for `X-User-ID` |
-| **409** | Any `/otp/send` use-case failure (store error, invalid contact). Email change: email already in use |
-| **500** | Infrastructure / use-case failure on `/devices/logout`, `/email/change`, `/qr/anon-token`, `/qr/request`. On `/token/refresh`: `error.terminal=false` and a jittered `Retry-After` header |
+| Method | Path | Auth |
+|--------|------|------|
+| GET | `/health` | public |
+| POST | `/api/auth/v1/otp/send` | public |
+| POST | `/api/auth/v1/otp/verify` | public |
+| POST | `/api/auth/v1/check-user` | `X-User-ID` |
+| POST | `/api/auth/v1/devices/logout` | `X-User-ID` + `user.mobile` |
+| POST | `/api/auth/v1/logout` | `X-User-ID` + `user.mobile` |
+| POST | `/api/auth/v1/email/change` | `X-User-ID` + `user.mobile` |
+| POST | `/api/auth/v1/two-step/enable` | `X-User-ID` + `user.mobile` |
+| POST | `/api/auth/v1/two-step/disable` | `X-User-ID` + `user.mobile` |
+| POST | `/api/auth/v1/two-step/verify` | public (challenge token) |
+| POST | `/api/auth/v1/token/refresh` | refresh token (body or cookie) |
+| POST | `/api/auth/v1/qr/anon-token` | public |
+| POST | `/api/auth/v1/qr/request` | public |
+| GET | `/api/auth/v1/qr/status` | public |
+| POST | `/api/auth/v1/qr/complete` | public |
+| POST | `/api/auth/v1/qr/approve` | `X-User-ID` + `user.mobile` |
+| POST | `/api/auth/v1/web/logout` | `X-User-ID` + `X-Device-ID` |
 
 ---
 
-## 4. Endpoints
+## 3. Health
 
----
+### `GET /health`
 
-### 4.1 `GET /health`
-
-Service and dependency health probe.
-
-| Aspect | Detail |
-|--------|--------|
-| **Auth / role** | None |
-| **Request body** | None |
-| **Query / headers** | None required |
-| **Required fields** | — |
-| **Field types / constraints** | — |
-| **Nullability** | N/A |
-| **Error codes** | Always **200**; body `status` is `ok` or `degraded` |
-| **Idempotency** | Safe to call repeatedly; read-only |
-| **Side effects** | Pings Redis and PostgreSQL (no writes) |
-| **State prerequisites** | None |
-
-**Success response (flat, no `data` wrapper):**
+Checks Redis and Postgres (5s overall timeout, 2s Postgres check timeout). Always HTTP **200**; top-level `status` is `ok` or `degraded`.
 
 ```json
 {
   "status": "ok",
   "uptime": 123,
-  "startedAt": "2026-08-05T12:00:00.000000000Z",
-  "timestamp": "2026-08-05T12:02:03.000000000Z",
-  "environment": "release",
+  "startedAt": "2026-01-01T00:00:00Z",
+  "timestamp": "2026-01-01T00:02:03Z",
+  "environment": "debug",
   "service": "user-auth-service",
   "dependencies": {
     "redis": { "status": "ok", "latencyMs": 1 },
@@ -150,729 +109,412 @@ Service and dependency health probe.
 }
 ```
 
-`environment` is YAML `server.run_mode` (e.g. `release` in `config.develop.yaml`), not `APP_ENV`.
-Dependency `status` values: `ok` | `error` | `unavailable`; any non-`ok` dependency makes the top-level `status` `degraded`. `latencyMs` is `0` when the ping fails. The whole check is bounded by 5s (Postgres ping 2s). Kafka and signal-keys are **not** checked.
+Dependency status values: `ok`, `error`, `unavailable`.
 
 ---
 
-### 4.2 `POST /api/auth/v1/otp/send`
+## 4. OTP & user
 
-Generate an OTP for an Iranian mobile and publish SMS asynchronously.
+### `POST /api/auth/v1/otp/send`
 
-#### Input
-
-| Field | In | Required | Type | Min / Max | Pattern | Nullable |
-|-------|----|----------|------|-----------|---------|----------|
-| `contact` | body | **yes** | string | len = 13 | `^\+989\d{9}$` | no |
-
-```json
-{ "contact": "+989372859855" }
-```
-
-#### Auth / role
-
-None.
-
-#### Error codes
-
-| Status | Condition |
-|--------|-----------|
-| **200** | OTP issued, or OTP already exists (see idempotency) |
-| **400** | Validation failed |
-| **409** | Any use-case error: Redis read/write failure, OTP generation failure, or contact not recognised as mobile/email |
-
-#### Idempotency behavior
-
-- If an OTP for the same contact is **already active**, the call succeeds with **200** and returns remaining TTL:
-  `{ "data": { "remainSecond": <int> } }`
-- A new OTP is **not** issued in that case and no SMS is published.
-- Fresh send returns `{ "data": {} }` (no `remainSecond`). `remainSecond` is also omitted when the remaining TTL read from Redis is `0` or less (e.g. the key expired between the two reads, or the TTL lookup failed).
-
-#### Side effects
-
-- Writes OTP into Redis key `auth:otp:mobile:<contact>` with TTL YAML `auth.otp_expire_seconds` (when newly generated).
-  - YAML `auth.otp_random_enabled: true` (develop): random 6-digit code; publishes Kafka `send-sms` (action `OTP`, `data.message` = code) asynchronously.
-  - `auth.otp_random_enabled: false` (qa): the code is Vault `OTP_FIXED_CODE`; **no** SMS event is published.
-- A Kafka publish failure is only logged; the response is still **200**.
-- Does **not** create a user.
-
-#### State prerequisites
-
-None (user may or may not exist).
-
----
-
-### 4.3 `POST /api/auth/v1/otp/verify`
-
-Verify OTP, create or update the user, force-logout prior sessions, issue a **mobile** token pair.
-
-#### Input
-
-| Field | In | Required | Type | Min / Max | Pattern | Nullable |
-|-------|----|----------|------|-----------|---------|----------|
-| `contact` | body | **yes** | string | len = 13 | `^\+989\d{9}$` | no |
-| `otpCode` | body | **yes** | string | len = 6 | `^[0-9]{6}$` | no |
+**Request**
 
 ```json
 {
-  "contact": "+989372859855",
+  "contact": "+989121234567",
+  "email": "user@gmail.com"
+}
+```
+
+`email` is optional (`otp_email`: `gmail.com` or `*.ir`).
+
+**Success 200**
+
+- New OTP: `{ "data": {} }`
+- OTP already outstanding: `{ "data": { "remainSecond": 87 } }`
+
+**Errors:** **400** validation; **409** other use-case failures.
+
+**Side effects**
+
+- Store OTP in Redis.
+- Kafka `send-otp` / action `OTP` only if random OTP is enabled and contact does **not** start with `+9894011`. Publish failures are logged; HTTP still succeeds.
+
+---
+
+### `POST /api/auth/v1/otp/verify`
+
+**Request**
+
+```json
+{
+  "contact": "+989121234567",
   "otpCode": "123456"
 }
 ```
 
-#### Auth / role
-
-None (public). Issued tokens use role `user.mobile` / platform Android.
-
-#### Error codes
-
-| Status | Condition |
-|--------|-----------|
-| **200** | OTP valid; tokens issued |
-| **400** | Validation failed, invalid OTP, or **any** other use-case failure (Redis error, Postgres error, signal-keys `DeleteUser` error other than `NOT_FOUND`, token issuance failure) |
-
-The handler maps every use-case error to **400**; this endpoint never returns 500.
-
-#### Idempotency behavior
-
-- **Not idempotent.** Each successful verify:
-  - Invalidates all existing sessions of an existing user
-  - Issues a **new** access/refresh pair with a **new** `deviceId`
-  - Clears the OTP asynchronously
-- Replaying the same OTP after success fails (OTP cleared) → **400**, except for the fixed-code bypass below.
-
-#### Side effects
-
-- Verifies and later clears (async) the OTP in Redis.
-- Generates a UUIDv7 `deviceId` on the server.
-- **Existing user** (looked up by phone number on the Postgres replica), in this order:
-  1. gRPC signal-keys `DeleteUser(userId)` wipes all of the user's devices and returns their ids. `NOT_FOUND` is treated as "no devices"; any other error aborts with **400** before anything local changes.
-  2. Hard-deletes all of the user's refresh tokens and revokes all of their token families (`logout_all`).
-  3. Publishes `user.logged_out`, plus `user.sessions.logout_requested` with the device ids from step 1 when that list is non-empty.
-  4. Touches `users.updated_at`.
-- **New user:** inserts the `users` row (`phone_number` = `contact`) and publishes `user.created`. signal-keys is not called.
-- Creates a new token family and persists the refresh-token hash + `jti` in one Postgres transaction (no live Redis refresh cache).
-- Returns tokens in the JSON body (not cookies). The `deviceId` is a claim in both JWTs (role `user.mobile`, platform `Android`, `displayName` = `contact`).
-- Kafka publishes are asynchronous; a publish failure is only logged. Replay Redis keys are **not** deleted (they expire by TTL).
-
-#### State prerequisites
-
-- A previously issued, still-valid OTP must exist for `contact`, **or** — when YAML `auth.otp_random_enabled` is `true` — `otpCode` equals Vault `OTP_FIXED_CODE` (accepted even without a pending OTP).
-- In fixed-code mode (`otp_random_enabled: false`) the pending OTP *is* `OTP_FIXED_CODE`, so `/otp/send` must have been called first.
-
-#### Success response
+**Success 200 — Authenticated (no 2FA or new user)**
 
 ```json
 {
   "data": {
-    "accessToken": "<jwt>",
-    "refreshToken": "<jwt>"
+    "status": "authenticated",
+    "accessToken": "…",
+    "refreshToken": "…",
+    "email": "…"
   }
 }
 ```
 
----
+`email` omitted when empty. Tokens are **Android** / **`user.mobile`**.
 
-### 4.4 `POST /api/auth/v1/check-user`
-
-Check whether a user already exists for the given Iranian mobile.
-
-#### Input
-
-| Field | In | Required | Type | Min / Max | Pattern | Nullable |
-|-------|----|----------|------|-----------|---------|----------|
-| `contact` | body | **yes** | string | len = 13 | `^\+989\d{9}$` | no |
-| `X-User-ID` | header | **yes** | string (UUID) | — | UUID | no |
-
-```json
-{ "contact": "+989372859855" }
-```
-
-#### Auth / role
-
-- Requires gateway `X-User-ID` (valid UUID).
-- **No** `X-User-Role` check.
-
-#### Error codes
-
-| Status | Condition |
-|--------|-----------|
-| **200** | Lookup completed (`exists` true/false) |
-| **400** | Missing/invalid `X-User-ID`, or body validation failure |
-
-A database error during the lookup is **not** surfaced: the use case answers `{ "exists": false }` with **200**.
-
-#### Idempotency behavior
-
-Safe / read-only. Repeated calls with the same contact return the same logical result (until the user is created by `/otp/verify`).
-
-#### Side effects
-
-None (read-only lookup by phone number on the Postgres **replica**).
-
-#### State prerequisites
-
-None.
-
-#### Success response
-
-```json
-{ "data": { "exists": true } }
-```
-
----
-
-### 4.5 `POST /api/auth/v1/devices/logout`
-
-Log out a **single device** of the calling user, initiated from the mobile app. The device is removed in signal-keys-service (gRPC `LogoutWebDevice`) and its local sessions are torn down.
-
-#### Input
-
-| Field | In | Required | Type | Min / Max | Pattern | Nullable |
-|-------|----|----------|------|-----------|---------|----------|
-| `deviceId` | body | **yes** | string | len = 36 | UUIDv7 | no |
-| `X-User-ID` | header | **yes** | UUID | — | UUID | no |
-| `X-User-Role` | header | **yes** (for success) | enum | — | `user.mobile` | no |
-
-```json
-{ "deviceId": "018f4d5e-8c3f-7a1b-8d2e-0123456789ab" }
-```
-
-#### Auth / role
-
-`X-User-ID` + role `user.mobile`.
-
-Check order: `X-User-ID` (middleware, **400**) → role (**401**) → body validation (**400**). A wrong role is therefore reported before an invalid body.
-
-#### Error codes
-
-| Status | Condition |
-|--------|-----------|
-| **200** | Device logged out |
-| **400** | Invalid / missing `X-User-ID`, or body validation failed |
-| **401** | `X-User-Role` is not `user.mobile` |
-| **404** | signal-keys `LogoutWebDevice` returned `NOT_FOUND` (`ErrDeviceNotAccessible`) |
-| **500** | Any other signal-keys error (unavailable, timeout, failed precondition, permission denied, …), or local cleanup failure |
-
-#### Idempotency behavior
-
-- **Not idempotent** in the success sense: a repeated call for the same device depends on signal-keys; if it answers `NOT_FOUND` the handler returns **404**.
-- If the gRPC call succeeds but local cleanup fails (**500**), the device is already gone in signal-keys, so a retry may get **404** while local refresh tokens for that device remain.
-
-#### Side effects
-
-In order:
-
-1. gRPC signal-keys `LogoutWebDevice(userId, deviceId)` (YAML `grpc` client timeout, `5s` in develop; retry + circuit-breaker interceptors).
-2. Hard-deletes all refresh tokens for `(userId, deviceId)` in Postgres (`DeleteByUserIDAndDeviceID`).
-3. Revokes that device's token families (reason `logout_device`).
-4. Publishes `user.sessions.logout_requested` with `devices: [deviceId]` (async; failure only logged).
-
-- Replay-cache entries (if any) are left to expire via Redis TTL.
-- Does **not** publish `user.logged_out`.
-
-#### State prerequisites
-
-- signal-keys must know `(userId, deviceId)`; otherwise **404**.
-- This service does not check whether the target is the primary device. Any such rule is enforced by signal-keys (its error then surfaces here as **500**, unless it is `NOT_FOUND`).
-
----
-
-### 4.6 `POST /api/auth/v1/email/change`
-
-Change (or set) the authenticated user's email address.
-
-#### Input
-
-| Field | In | Required | Type | Min / Max | Pattern | Nullable |
-|-------|----|----------|------|-----------|---------|----------|
-| `email` | body | **yes** | string | ≤ 254 | `auth_email` (see below) | no |
-| `X-User-ID` | header | **yes** | UUID | — | UUID | no |
-
-```json
-{ "email": "User@Mail.Example.COM" }
-```
-
-`auth_email` rules (`pkg/validator`): single `@`, local-part ≤ 64 with allowed ASCII charset and no leading/trailing/consecutive dots, multi-label domain ending in an alphabetic TLD (2–63 letters), no whitespace, total length ≤ 254. The use case then lowercases and trims the address before persistence.
-
-#### Auth / role
-
-`X-User-ID` only (any authenticated user).
-
-#### Error codes
-
-| Status | Condition |
-|--------|-----------|
-| **200** | Email updated (or already equal after normalization — idempotent) |
-| **400** | Missing/invalid `X-User-ID`, body validation failure, or invalid format after normalization |
-| **404** | No active user for `X-User-ID` |
-| **409** | Email already used by another user (pre-check or unique-index race) |
-| **500** | Unexpected repository failure |
-
-#### Idempotency behavior
-
-- Same email (case-insensitive after normalize) → **200** with no write.
-- Changing to an email owned by another user → **409**.
-
-#### Side effects
-
-- Normalizes email (`trim` + lowercase).
-- Updates `users.email` and `users.updated_at` on Primary.
-- Does **not** publish Kafka events and does **not** rotate tokens.
-
-#### State prerequisites
-
-- An active `users` row must exist for `X-User-ID`.
-
-#### Success response
-
-```json
-{ "data": { "email": "user@mail.example.com" } }
-```
-
-The returned `email` is the normalized value stored in Postgres.
-
----
-
-### 4.7 `POST /api/auth/v1/qr/anon-token`
-
-Issue an anonymous JWT used by the web QR login flow.
-
-#### Input
-
-None.
-
-#### Auth / role
-
-None.
-
-#### Error codes
-
-| Status | Condition |
-|--------|-----------|
-| **200** | Token issued |
-| **500** | Issuer / store failure |
-
-#### Idempotency behavior
-
-Each call issues a **new** anonymous token (not idempotent).
-
-#### Side effects
-
-- Signs an HS256 JWT with Vault `AUTH_ANON_TOKEN_SECRET`; claims `userId: "anonymous"`, `type: "anon"`, `key: "anon"`, `iat`, `nbf`, `exp` = now + YAML `auth.anon_token_expire_minutes`.
-- Writes Redis key `auth:anon_token:<jwt>` = `"valid"` with the same TTL. This service never reads the key back.
-
-#### State prerequisites
-
-None.
-
-#### Success response
-
-```json
-{ "data": { "tokenPair": "<anon-jwt>" } }
-```
-
-Despite its name, `tokenPair` holds a **single** JWT string.
-
----
-
-### 4.8 `POST /api/auth/v1/qr/request`
-
-Create a pending QR pairing token.
-
-#### Input
-
-None.
-
-#### Auth / role
-
-None.
-
-#### Error codes
-
-| Status | Condition |
-|--------|-----------|
-| **200** | Pairing token created |
-| **500** | Redis write failure |
-
-#### Idempotency behavior
-
-Each call creates a **new** `pairingToken` (not idempotent).
-
-#### Side effects
-
-- Writes Redis key `auth:secure_qr_token:<pairingToken>` with status `pending` and TTL from YAML `auth.qr_expire_seconds`.
-
-#### State prerequisites
-
-None.
-
-#### Success response
-
-```json
-{ "data": { "pairingToken": "018f3c4a-7b2e-7c3d-9e1f-1234567890ab" } }
-```
-
-`pairingToken` is a UUIDv7 issued by `idgen.NewQRTokenId`.
-
----
-
-### 4.9 `GET /api/auth/v1/qr/status`
-
-Poll pairing status for a token.
-
-#### Input
-
-| Field | In | Required | Type | Min / Max | Pattern | Nullable |
-|-------|----|----------|------|-----------|---------|----------|
-| `pairingToken` | query | **yes** | string | len = 36 | UUIDv7 | no |
-
-Example: `/api/auth/v1/qr/status?pairingToken=018f3c4a-7b2e-7c3d-9e1f-1234567890ab`
-
-#### Auth / role
-
-None.
-
-#### Enum values (response `status`)
-
-`pending` | `approved` | `expired`
-
-#### Error codes
-
-| Status | Condition |
-|--------|-----------|
-| **200** | Always on successful handler path (including cache-miss → `expired`) |
-| **400** | Query validation failed |
-| **500** | Mapped by the handler for a use-case error, but currently unreachable: the use case turns every Redis read failure (miss or error) into `expired` |
-
-#### Idempotency behavior
-
-Safe / read-only. Polling does not change state.
-
-#### Side effects
-
-None.
-
-#### State prerequisites
-
-None. Unknown/expired tokens (and Redis read errors) return `{ "status": "expired" }` with **200**.
-
-#### Success response
-
-```json
-{ "data": { "status": "pending" } }
-```
-
----
-
-### 4.10 `POST /api/auth/v1/qr/approve`
-
-Mobile client approves a pending pairing token (binds the gateway user to the QR session).
-
-#### Input
-
-| Field | In | Required | Type | Min / Max | Pattern | Nullable |
-|-------|----|----------|------|-----------|---------|----------|
-| `pairingToken` | body | **yes** | string | len = 36 | UUIDv7 | no |
-| `X-User-ID` | header | **yes** | UUID | — | UUID | no |
-| `X-User-Role` | header | **yes** (for success) | enum | — | `user.mobile` | no |
-
-```json
-{ "pairingToken": "018f3c4a-7b2e-7c3d-9e1f-1234567890ab" }
-```
-
-#### Auth / role
-
-`X-User-ID` + role `user.mobile`.
-
-Check order: `X-User-ID` (middleware, **400**) → body validation (**400**) → role (**401**). An invalid body is therefore reported before a wrong role.
-
-#### Error codes
-
-| Status | Condition |
-|--------|-----------|
-| **200** | Token marked `approved` |
-| **400** | Body validation failed; not UUIDv7 (`ErrInvalidPairingToken`); token missing/expired (`ErrQRTokenNotFound`); already processed (`ErrQRTokenAlreadyProcessed`); secondary-device limit reached (`ErrTooManySecondaryDevices`); signal-keys `CountUserDevices` error (including `NOT_FOUND`); Redis read/write failure |
-| **401** | Role not `user.mobile` |
-
-The handler maps every use-case error to **400**.
-
-#### Idempotency behavior
-
-- First approval: `pending` → `approved`, stores `userId`.
-- Re-approve of non-`pending` token fails → **400** (`ErrQRTokenAlreadyProcessed`).
-
-#### Side effects
-
-- Calls gRPC signal-keys `CountUserDevices(userId)`.
-- Overwrites the Redis QR entry with status `approved` and the approving `userId`; the TTL is reset to the full YAML `auth.qr_expire_seconds`.
-
-#### State prerequisites
-
-- Pairing token must be UUIDv7.
-- Pairing token must exist in Redis.
-- Current status must be `pending`.
-- `CountUserDevices(userId) − 1` (the secondary-device count; one device is assumed to be the primary) must be **less than** YAML `auth.qr_max_secondary_devices`. Otherwise **400** (`ErrTooManySecondaryDevices`); the Redis state stays `pending`.
-- signal-keys must return a count; a `NOT_FOUND` from `CountUserDevices` is not treated as zero and fails with **400**.
-
----
-
-### 4.11 `POST /api/auth/v1/qr/complete`
-
-Web client completes login after approval; issues **web** token pair as cookies.
-
-#### Input
-
-| Field | In | Required | Type | Min / Max | Pattern | Nullable |
-|-------|----|----------|------|-----------|---------|----------|
-| `pairingToken` | body | **yes** | string | len = 36 | UUIDv7 | no |
-
-```json
-{
-  "pairingToken": "018f3c4a-7b2e-7c3d-9e1f-1234567890ab"
-}
-```
-
-#### Auth / role
-
-None on the request. Issued session uses role `user.web` / platform Web.
-
-#### Error codes
-
-| Status | Condition |
-|--------|-----------|
-| **200** | Cookies set; user info returned |
-| **400** | Validation failed; token missing (`ErrQRTokenNotFound`) or not `approved` (`ErrQRTokenNotApproved`); user missing; any other failure (Postgres, Redis, token issuance) |
-
-The handler maps every use-case error to **400**.
-
-#### Idempotency behavior
-
-- **Not idempotent.** Success deletes the pairing token asynchronously.
-- Retry after success typically fails (token gone → **400**).
-
-#### Side effects
-
-- Generates a UUIDv7 `deviceId` on the server.
-- Issues web access + refresh JWTs (role `user.web`, platform Web; `deviceId` is a claim in both).
-- Creates a new token family and persists the refresh-token hash + `jti` in one Postgres transaction (no live Redis refresh cache).
-- JWT `displayName` is the user's phone number.
-- Does **not** register the device anywhere (no local device table, no signal-keys call).
-- Writes Redis `sync:device:bootstrap:allow:<deviceId>` = `"1"` with TTL YAML `auth.device_bootstrap_ttl_seconds` (`600` = 10 minutes in local/develop/qa). This service never reads the key; a write failure aborts with **400**.
-- Sets `accessToken` and `refreshToken` **secure cookies** (`Max-Age` = YAML web `access_ttl` / `refresh_ttl`).
-- Returns `deviceId` in JSON because the web client cannot read the HttpOnly access cookie.
-- Deletes the pairing token from Redis (async; failure only logged).
-
-#### State prerequisites
-
-- Pairing token status must be `approved`.
-- Approving user must still exist.
-
-#### Success response
+**Success 200 — Two-step required (existing user with 2FA enabled)**
 
 ```json
 {
   "data": {
-    "id": "<user-uuid>",
-    "phoneNumber": "+989372859855",
-    "deviceId": "<uuidv7>"
+    "status": "two_step_required",
+    "challengeToken": "…"
   }
 }
 ```
 
-Cookies (not in JSON): `accessToken`, `refreshToken`.
+No tokens are issued and existing sessions are **not** wiped yet; complete login via `POST /api/auth/v1/two-step/verify`.
+
+**Errors:** **400** validation or verify/use-case failure.
+
+**Side effects**
+
+| Path | Behavior |
+|------|----------|
+| Existing user (2FA enabled) | Store single-use challenge in Redis (`two_step_challenge_ttl_seconds`); clear OTP async |
+| Existing user (no 2FA) | signal-keys `DeleteUser` → wipe all local sessions → touch login → issue device + token pair; clear OTP async |
+| New user | Insert user + outbox `user.created` (relay → `user-auth.events`) in one TX → issue device + token pair; clear OTP async |
 
 ---
 
-### 4.12 `POST /api/auth/v1/web/logout`
+### `POST /api/auth/v1/check-user`
 
-End the current web session (cookie-bound device).
+**Auth:** `X-User-ID`
 
-#### Input
+**Request:** `{ "contact": "+989121234567" }`
 
-| Field | In | Required | Type | Notes |
-|-------|----|----------|------|-------|
-| `X-User-ID` | header | **yes** | UUID | Injected by gateway |
-| `X-Device-ID` | header | **yes** | UUIDv7 | Injected by gateway from access-token `deviceId` |
-| body | — | no | — | — |
+**Success 200:** `{ "data": { "exists": true } }`
 
-#### Auth / role
-
-- Gateway `X-User-ID` and `X-Device-ID` required.
-- Access JWT is not parsed in this service; cookies are cleared on success.
-
-#### Error codes
-
-| Status | Condition |
-|--------|-----------|
-| **200** | Session cleaned; cookies cleared |
-| **400** | Missing/invalid `X-User-ID` or `X-Device-ID` (middleware), or any use-case failure other than not-found: signal-keys error (unavailable, timeout, failed precondition, …) or local cleanup failure |
-| **404** | signal-keys `LogoutWebDevice` returned `NOT_FOUND` (`ErrDeviceNotAccessible`) |
-
-The handler also maps `ErrCannotLogoutPrimary` to **500** and has a **401** branch for empty headers, but neither is reachable: the use case never returns that error, and the middleware already rejects missing headers with **400**. Cookies are cleared only on **200**.
-
-#### Idempotency behavior
-
-- First call succeeds and clears cookies.
-- A retry depends on signal-keys: if it answers `NOT_FOUND` the handler returns **404**.
-
-#### Side effects
-
-In order:
-
-1. gRPC signal-keys `LogoutWebDevice(userId, deviceId)`.
-2. Hard-deletes all refresh tokens for `(userId, deviceId)` in Postgres (`DeleteByUserIDAndDeviceID`).
-3. Revokes that device's token families (reason `logout_device`).
-4. Publishes `user.sessions.logout_requested` with `devices: [deviceId]` (async; failure only logged).
-5. Clears `accessToken` and `refreshToken` cookies (`MaxAge=-1`).
-
-- Replay-cache entries (if any) are left to expire via Redis TTL.
-
-#### State prerequisites
-
-- signal-keys must know `(userId, deviceId)`; otherwise **404**. Any primary-device rule lives in signal-keys and is not checked here.
+**Errors:** **400** bad header/body or use-case failure.
 
 ---
 
-### 4.13 `POST /api/auth/v1/token/refresh`
+### `POST /api/auth/v1/email/change`
 
-Rotate refresh token for **Mobile** (JSON body) or **Web** (cookie). Client type is inferred from the token source.
+**Auth:** `X-User-ID` + `X-User-Role=user.mobile`
 
-#### Input
+**Request:** `{ "email": "user@example.com" }`
 
-| Field | In | Required | Type | Min / Max | Pattern | Nullable |
-|-------|----|----------|------|-----------|---------|----------|
-| `refreshToken` | body | optional* | string | ≤ 4096 | JWT structural regex | yes (omit for web) |
-| `refreshToken` | cookie | optional* | string | ≤ 4096 | same JWT shape | yes (omit for mobile) |
+**Success 200:** `{ "data": { "email": "user@example.com" } }`
 
-\* Exactly one valid source must be present:
+| Status | Meaning |
+|--------|---------|
+| 400 | Invalid header/body or invalid email format |
+| 401 | Missing user / wrong role |
+| 404 | User not found |
+| 409 | Email already in use |
+| 500 | Other failures |
 
-1. If body binds successfully with non-empty `refreshToken` → **Mobile** (`PlatformAndroid`)
-2. Else if cookie is a structurally valid JWT → **Web** (`PlatformWeb`)
-3. Else → **401** (`REFRESH_TOKEN_MISSING`)
+---
 
-If both body and cookie are present, **body wins**.
+### `POST /api/auth/v1/devices/logout`
+
+Mobile forces logout of one **web** device.
+
+**Auth:** `X-User-ID` + `X-User-Role=user.mobile`
+
+**Request:** `{ "deviceId": "<UUIDv7>" }`
+
+**Success 200:** `{ "data": {} }`
+
+| Status | Meaning |
+|--------|---------|
+| 400 | Invalid header/body |
+| 401 | Missing user / wrong role |
+| 404 | Device not accessible (`LogoutWebDevice` not found) |
+| 500 | Other failures |
+
+**Side effects:** signal-keys `LogoutWebDevice` → local delete refresh + revoke family for that device → fail-open `user_logout_logs` (`logout_by=mobile`, `device_type=web`).
+
+**No Kafka / outbox.**
+
+---
+
+### `POST /api/auth/v1/logout`
+
+Mobile full logout (revokes all sessions and devices for the user).
+
+**Auth:** `X-User-ID` + `X-User-Role=user.mobile`
+
+**Request:** empty body
+
+**Success 200:** `{ "data": {} }`
+
+| Status | Meaning |
+|--------|---------|
+| 400 | Invalid `X-User-ID` header (middleware) |
+| 401 | Missing user / wrong role |
+| 404 | User not found |
+| 500 | Other failures |
+
+**Side effects:** signal-keys `DeleteUser` (NotFound tolerated) → `CleanupAllSessions` (delete all refresh tokens + revoke all families) → update `users.last_logout`.
+
+**No Kafka / outbox.**
+
+---
+
+## 5. Two-step verification (2FA)
+
+### `POST /api/auth/v1/two-step/enable`
+
+Enables two-step verification (or updates the PIN and recovery email if already enabled).
+
+**Auth:** `X-User-ID` + `X-User-Role=user.mobile`
+
+**Request**
 
 ```json
-{ "refreshToken": "eyJhbGciOiJIUzI1NiJ9...." }
+{
+  "recoveryEmail": "user@example.com",
+  "pinCode": "482913"
+}
 ```
 
-#### Auth / role
-
-Derived from the refresh JWT itself (platform + role binding checked in use case):
-
-| Client | Expected platform | Expected role |
-|--------|-------------------|---------------|
-| Mobile (body) | Android | `user.mobile` |
-| Web (cookie) | Web | `user.web` |
-
-No `X-User-*` headers.
-
-#### Error codes
-
-HTTP status is unchanged from earlier releases. Domain failures stay **401**; infrastructure stays **500**. The `error` object is additive.
-
-| Status | `error.code` | `terminal` | Condition |
-|--------|--------------|------------|-----------|
-| **200** | — | — | Rotation or grace replay succeeded |
-| **401** | `REFRESH_TOKEN_MISSING` | `true` | No structurally valid token in body or cookie |
-| **401** | `REFRESH_TOKEN_INVALID` | `true` | JWT parse / `jti` / hash mismatch |
-| **401** | `REFRESH_TOKEN_CLIENT_MISMATCH` | `true` | Platform, role, or (when enforce is on) device claim ≠ stored row |
-| **401** | `REFRESH_TOKEN_NOT_FOUND` | `true` | No row for `jti` (logout and OTP re-login hard-delete rows), or a revoked row without `superseded_at` whose `jti` is not in the Redis replay cache |
-| **401** | `REFRESH_TOKEN_EXPIRED` | `true` | Stored `expires_at` has passed, or the token family is older than YAML `auth.refresh_family_max_age_seconds` |
-| **401** | `REFRESH_TOKEN_STALE` | **`false`** | Presented token was rotated but is outside the grace window, or the sealed successor cannot be opened |
-| **401** | `REFRESH_TOKEN_FAMILY_REVOKED` | `true` | The rotation family was retired (logout or reuse detection) |
-| **401** | `REFRESH_TOKEN_REUSE_DETECTED` | `true` | A token from far behind the family head was presented |
-| **500** | `REFRESH_TEMPORARILY_UNAVAILABLE` | **`false`** | Infrastructure (tx / mint / encrypt). Sets `Retry-After` |
-
-`message` is only one of two fixed strings and never names token state:
-
-| `terminal` | `message` |
-|------------|-----------|
-| `true` | `Session is no longer valid. Please sign in again.` |
-| `false` | `Could not refresh the session. Please retry.` |
-
-Do not branch on `message`. Branch on `terminal`.
-
-`Retry-After` is **only** set on this endpoint's **500**. Value is integer seconds, jittered around YAML `auth.refresh_retry_after_seconds` (default `5` → typically `2`–`7`). Treat it as a **minimum** wait, then add client-side jitter. **401 never carries `Retry-After`.**
-
-#### Idempotency behavior
-
-- A successful rotation **supersedes** the old refresh token (`superseded_at` + sealed successor) and issues a new pair.
-- Retrying with the **same old** token inside the grace window (YAML `auth.refresh_grace_seconds`) returns **the same successor pair again** — not a third token. Redis replay is a non-destructive `GET`; if Redis misses, Postgres serves the sealed successor. There is no one-shot consume (`GetDel` is gone).
-- After the grace window the same retry is `REFRESH_TOKEN_STALE` (`terminal: false`) — retry, do not log out.
-- Explicit logout / family revoke is `REFRESH_TOKEN_NOT_FOUND` or `REFRESH_TOKEN_FAMILY_REVOKED` (`terminal: true`) and is not recoverable through grace.
-
-#### Side effects
-
-- Locks the presented row on Primary (`GetByJTIForUpdate`), then `Create` + `Supersede` on the winner. Grace paths do not write. When the family policy is on, a stale presentation may bump the family's abuse counter or revoke the family (reuse detection), and an enforced device mismatch may revoke it.
-- After commit, writes replay map `old jti → new refresh JWT` (fail-open). Redis is a fast path; the durable record is the superseded row.
-- Issues a fresh access token on every success (including grace). The refresh JWT is reused on grace; the access JWT is not. `displayName` is copied from the presented refresh-token claim.
-- **Web:** sets new `accessToken` / `refreshToken` cookies; body `{ "data": {} }`.
-- **Mobile:** returns new tokens in `data`. Success responses omit the `error` key.
-
-#### State prerequisites
-
-- Presented refresh JWT must be cryptographically valid for the inferred platform.
-- Claims platform/role must match the client type.
-- Presented refresh JWT must have a `jti` whose row exists and is not past `expires_at`.
-- If the row is already superseded, it must still be inside the grace window. A revoked row without `superseded_at` (legacy rotation) is served only if Redis still holds the replay mapping.
-- Device-claim mismatch is counted in `log` mode (YAML `auth.refresh_device_binding`, default in develop) and rejected as `REFRESH_TOKEN_CLIENT_MISMATCH` only when binding is `enforce`.
-
-#### Success responses
-
-**Mobile:**
+**Success 200**
 
 ```json
 {
   "data": {
-    "accessToken": "<jwt>",
-    "refreshToken": "<jwt>"
+    "twoStepEnabled": true,
+    "recoveryEmail": "user@example.com"
   }
 }
 ```
 
-**Web:** cookies rotated; `{ "data": {} }`.
+`recoveryEmail` is normalized (trimmed, lowercased). PIN is never returned.
 
-**Error example (non-terminal 401):**
+| Status | Meaning |
+|--------|---------|
+| 400 | Invalid header/body, invalid PIN format, or invalid email format |
+| 401 | Missing user / wrong role |
+| 404 | User not found |
+| 500 | Other failures |
+
+---
+
+### `POST /api/auth/v1/two-step/disable`
+
+Disables two-step verification after verifying the current PIN.
+
+**Auth:** `X-User-ID` + `X-User-Role=user.mobile`
+
+**Request**
 
 ```json
 {
-  "data": {},
-  "error": {
-    "code": "REFRESH_TOKEN_STALE",
-    "terminal": false,
-    "message": "Could not refresh the session. Please retry."
+  "pinCode": "482913"
+}
+```
+
+**Success 200**
+
+```json
+{
+  "data": {
+    "twoStepEnabled": false
   }
 }
 ```
 
----
+| Status | Meaning |
+|--------|---------|
+| 400 | Invalid header/body, invalid PIN format, or two-step is not enabled |
+| 401 | Missing user / wrong role |
+| 404 | Invalid PIN (`ErrInvalidPin`) |
+| 500 | Other failures |
 
-## 5. Quick matrix
-
-| Method | Path | Auth | Body / query highlights | Typical success | Notable errors |
-|--------|------|------|-------------------------|-----------------|----------------|
-| GET | `/health` | — | — | flat health JSON | always 200 |
-| POST | `/otp/send` | — | `contact` (+98 mobile) | `{}` or `{ remainSecond }` | 400, 409 |
-| POST | `/otp/verify` | — | `contact`, `otpCode` | tokens in `data` | 400 |
-| POST | `/check-user` | `X-User-ID` | `contact` | `{ exists }` | 400 |
-| POST | `/devices/logout` | `X-User-ID` + `user.mobile` | `deviceId` | `{}` | 400, 401, 404, 500 |
-| POST | `/email/change` | `X-User-ID` | `email` | `{ email }` | 400, 404, 409, 500 |
-| POST | `/qr/anon-token` | — | — | `{ tokenPair }` | 500 |
-| POST | `/qr/request` | — | — | `{ pairingToken }` | 500 |
-| GET | `/qr/status` | — | `pairingToken` query | `{ status }` enum | 400 |
-| POST | `/qr/approve` | `X-User-ID` + `user.mobile` | `pairingToken` | `{}` | 400, 401 |
-| POST | `/qr/complete` | — | `pairingToken` | cookies + `{ id, phoneNumber, deviceId }` | 400 |
-| POST | `/web/logout` | `X-User-ID` + `X-Device-ID` | — | clears cookies | 400, 404 |
-| POST | `/token/refresh` | refresh JWT (body or cookie) | optional body | tokens or cookies | 401 + `error` envelope; 500 + `Retry-After` |
+**Side effects:** sets `two_step_enabled = FALSE`, clears `pin_hash` and `pin_updated_at`.
 
 ---
 
-## 6. Related docs
+### `POST /api/auth/v1/two-step/verify`
 
-- Architecture overview: [`ARCHITECTURE.md`](./ARCHITECTURE.md)
-- Kafka topics: [`KAFKA_TOPICS.md`](./KAFKA_TOPICS.md)
-- Refresh lifecycle: [`REFRESH_TOKEN.md`](./REFRESH_TOKEN.md)
-- Validators: `pkg/validator/validators.go`
-- Routes: `internal/adapter/http/router/router.go`
+Completes a mobile login after `POST /api/auth/v1/otp/verify` returned `status: "two_step_required"`.
+
+**Auth:** public (authenticated via `challengeToken`)
+
+**Request**
+
+```json
+{
+  "challengeToken": "…",
+  "pinCode": "482913"
+}
+```
+
+**Success 200**
+
+```json
+{
+  "data": {
+    "accessToken": "…",
+    "refreshToken": "…",
+    "email": "…"
+  }
+}
+```
+
+`email` omitted when empty. Tokens are **Android** / **`user.mobile`**.
+
+| Status | Meaning |
+|--------|---------|
+| 400 | Validation error, invalid PIN format, or two-step is not enabled |
+| 401 | Invalid, expired, or already-consumed `challengeToken` |
+| 404 | Invalid PIN (`ErrInvalidPin`) or user not found |
+| 500 | Other failures |
+
+**Side effects:** wrong PIN preserves the challenge; valid PIN atomically consumes the challenge (single-use) → signal-keys `DeleteUser` → `CleanupAllSessions` → touch login → issue new token pair.
+
+---
+
+## 6. Refresh
+
+### `POST /api/auth/v1/token/refresh`
+
+Identity comes from the refresh token (not gateway headers).
+
+| Client | Token source | Success body |
+|--------|--------------|--------------|
+| Mobile | JSON `{ "refreshToken": "…" }` | `{ "data": { "accessToken", "refreshToken" } }` |
+| Web | Cookie `refreshToken` (body empty / non-JWT) | `{ "data": {} }` + set both cookies |
+
+**Errors**
+
+| Status | Code | Terminal | Meaning |
+|--------|------|----------|---------|
+| 401 | `REFRESH_TOKEN_MISSING` | `true` | No valid refresh token in body or cookie |
+| 401 | `REFRESH_TOKEN_INVALID` | `true` | Invalid JWT / signature / claims |
+| 401 | `REFRESH_TOKEN_CLIENT_MISMATCH` | `true` | Token platform disagrees with channel or enforced device binding |
+| 401 | `REFRESH_TOKEN_NOT_FOUND` | `true` | Unknown refresh token hash |
+| 401 | `REFRESH_TOKEN_EXPIRED` | `true` | Token or family max age expired |
+| 401 | `REFRESH_TOKEN_STALE` | `false` | Superseded token outside grace window (retryable) |
+| 401 | `REFRESH_TOKEN_FAMILY_REVOKED` | `true` | Token family was revoked |
+| 401 | `REFRESH_TOKEN_REUSE_DETECTED` | `true` | Reuse detected behind chain head; family retired |
+| 500 | `REFRESH_TEMPORARILY_UNAVAILABLE` | `false` | Infrastructure/transient fault; sets jittered `Retry-After` header |
+
+---
+
+## 7. Secure QR (Web login)
+
+### `POST /api/auth/v1/qr/anon-token`
+
+**Success 200:** `{ "data": { "tokenPair": "<anon JWT>" } }`  
+**Errors:** **500**
+
+---
+
+### `POST /api/auth/v1/qr/request`
+
+**Success 200:** `{ "data": { "pairingToken": "<UUIDv7>" } }`  
+**Errors:** **500**
+
+Creates Redis pairing state `pending`.
+
+---
+
+### `GET /api/auth/v1/qr/status?pairingToken=<UUIDv7>`
+
+**Success 200:** `{ "data": { "status": "pending|approved|expired" } }`  
+**Errors:** **400** validation; **500** other.
+
+---
+
+### `POST /api/auth/v1/qr/approve`
+
+**Auth:** `X-User-ID` + `X-User-Role=user.mobile`
+
+**Request:** `{ "pairingToken": "<UUIDv7>" }`
+
+**Success 200:** `{ "data": {} }`
+
+Marks pairing `approved` for the mobile user; enforces `qr_max_secondary_devices` via signal-keys `CountUserDevices`.
+
+**Errors:** **400** validation / business; **401** wrong/missing role.
+
+---
+
+### `POST /api/auth/v1/qr/complete`
+
+**Request:** `{ "pairingToken": "<UUIDv7>" }`
+
+Requires status `approved`. Issues **Web** / **`user.web`** session; sets cookies; grants device bootstrap TTL; deletes pairing async.
+
+**Success 200**
+
+```json
+{
+  "data": {
+    "id": "<userId>",
+    "phoneNumber": "+989…",
+    "deviceId": "<UUIDv7>"
+  }
+}
+```
+
+Tokens are **not** in JSON; they are in cookies.
+
+**Errors:** **400** validation / not approved / other complete failures.
+
+---
+
+### `POST /api/auth/v1/web/logout`
+
+**Auth:** `X-User-ID` + `X-Device-ID` (no role check)
+
+**Success 200:** `{ "data": {} }` + cleared cookies
+
+| Status | Meaning |
+|--------|---------|
+| 400 | Bad headers (middleware) or other logout errors |
+| 401 | Empty user/device in handler |
+| 404 | Device not accessible |
+
+**Side effects:** signal-keys `LogoutWebDevice` → local clear for that device → fail-open logout log (`logout_by=self`, `device_type=web`).
+
+**No Kafka / outbox.**
+
+---
+
+## 8. Kafka side effects (API-facing)
+
+| Endpoint / path | Kafka |
+|-----------------|-------|
+| `POST /otp/send` | `send-otp` (`OTP`) when publish rules allow |
+| `POST /otp/verify` (existing user) | None (local session wipe or 2FA challenge only) |
+| `POST /otp/verify` (new user) | Outbox → `user-auth.events` action `user.created` |
+| `POST /two-step/*` | None |
+| `POST /logout`, `/devices/logout`, `/web/logout` | None |
+| `POST /qr/*` | None |
+
+Details: [`ARCHITECTURE.md`](./ARCHITECTURE.md) § Kafka & outbox.
+
+---
+
+## 9. Status cheat sheet
+
+Handlers often map domain failures coarsely (many OTP/QR failures → **400**). Prefer the per-endpoint tables above for authoritative mapping.
+
+| Code | Typical meaning |
+|------|-----------------|
+| 200 | Success (health always 200) |
+| 400 | Validation or mapped business failure (e.g. OTP/QR failure, two-step not enabled) |
+| 401 | Missing/wrong auth headers, invalid/expired 2FA challenge, or refresh rejected |
+| 404 | User/device not found, device not accessible, or invalid 2FA PIN |
+| 409 | Conflict (OTP send / email in use) |
+| 500 | Unexpected / temporary (refresh sets jittered `Retry-After`) |

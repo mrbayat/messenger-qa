@@ -17,6 +17,8 @@
 | CHK | user-lookup | بررسی وجود کاربر | active |
 | DLO | device-logout | خروج یک دستگاه | active |
 | WLO | web-logout | خروج نشست وب | active |
+| MLO | mobile-logout | خروج کامل موبایل | active |
+| 2FA | two-step | تأیید دومرحله‌ای | active |
 
 ## سناریوها
 
@@ -36,6 +38,10 @@
 | [PT.UAS.CHK.LOAD.001](scenarios/user-lookup/PT.UAS.CHK.LOAD.001.md) | پایداری بررسی وجود کاربر | CHK | LOAD | P2 | implemented | |
 | [PT.UAS.DLO.LOAD.001](scenarios/device-logout/PT.UAS.DLO.LOAD.001.md) | پایداری خروج یک دستگاه از موبایل | DLO | LOAD | P1 | implemented | |
 | [PT.UAS.WLO.LOAD.001](scenarios/web-logout/PT.UAS.WLO.LOAD.001.md) | پایداری خروج نشست وب | WLO | LOAD | P1 | implemented | |
+| [PT.UAS.MLO.LOAD.001](scenarios/mobile-logout/PT.UAS.MLO.LOAD.001.md) | پایداری خروج کامل موبایل | MLO | LOAD | P1 | implemented | |
+| [PT.UAS.2FA.LOAD.001](scenarios/two-step/PT.UAS.2FA.LOAD.001.md) | پایداری فعال‌سازی و به‌روزرسانی تأیید دومرحله‌ای | 2FA | LOAD | P1 | implemented | |
+| [PT.UAS.2FA.LOAD.002](scenarios/two-step/PT.UAS.2FA.LOAD.002.md) | پایداری غیرفعال‌سازی تأیید دومرحله‌ای | 2FA | LOAD | P1 | implemented | |
+| [PT.UAS.2FA.LOAD.003](scenarios/two-step/PT.UAS.2FA.LOAD.003.md) | پایداری تکمیل ورود موبایل با تأیید دومرحله‌ای | 2FA | LOAD | P0 | implemented | |
 
 ستون «مسدود به» برای وضعیت `blocked` شناسهٔ `Q.*` یا `DECISION_REQUIRED` همان فایل است. برای `ready` خالی است.
 

@@ -11,7 +11,15 @@ import {
 } from '../clients/http.js';
 import { phone } from '../session/ids.js';
 import { registerDevice } from '../signal/device.js';
-import { durationOf, finish, openItem, population, stride } from '../runtime/iteration.js';
+import {
+  durationOf,
+  finish,
+  mobileOs,
+  noteCorrectness,
+  openItem,
+  population,
+  stride,
+} from '../runtime/iteration.js';
 
 function registeredWeb(index, opkCount) {
   const mobile = loginMobile(phone(index));
@@ -69,4 +77,38 @@ export function web(id, data) {
   const cleared = cookieCleared(res, 'accessToken') && cookieCleared(res, 'refreshToken');
   const ok = Boolean(res) && res.status === 200 && dataEmpty(res) && cleared;
   finish(id, durationOf(res), ok, timedOut(res));
+}
+
+export function prepareMobile(id) {
+  const opkCount = scenarioInteger(id, 'PREP_OPK_COUNT');
+  const gap = stride();
+  const count = population(id);
+  const items = [];
+  for (let index = 0; index < count; index += 1) {
+    const mobile = loginMobile(phone(index));
+    const seed = index * gap;
+    registerDevice(mobile, mobileOs(), {
+      registration: seed + 1,
+      signed: seed,
+      opkStart: seed + 1,
+      opkCount,
+    });
+    items.push(mobile);
+  }
+  return { items };
+}
+
+export function mobile(id, data) {
+  const session = openItem(id, data);
+  if (!session) {
+    return;
+  }
+  resetJar();
+  const res = post('/api/auth/v1/logout', null, bearer(session), true);
+  const statusOk = Boolean(res) && res.status === 200;
+  const bodyOk = statusOk && dataEmpty(res);
+  if (statusOk && !bodyOk) {
+    noteCorrectness(true);
+  }
+  finish(id, durationOf(res), bodyOk, timedOut(res));
 }
