@@ -96,6 +96,8 @@ CHECKS = {
     "uac_primary": lambda: ("user-account primary", pg_count(need("UAC_PG_PRIMARY_URL"), "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend'"), int(need("UAC_PG_PRIMARY_MAX"))),
     "uac_replica": lambda: ("user-account replica", pg_count(need("UAC_PG_REPLICA_URL"), "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend'"), int(need("UAC_PG_REPLICA_MAX"))),
     "uac_redis": lambda: ("user-account redis", redis_clients(need("UAC_REDIS_URL")), int(need("UAC_REDIS_MAX"))),
+    "mav_replica": lambda: ("messenger-app-version replica", pg_count(need("MAV_REPLICA_PG_URL"), "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend'"), int(need("MAV_REPLICA_PG_MAX"))),
+    "mav_redis": lambda: ("messenger-app-version redis", redis_clients(need("MAV_REDIS_URL")), int(need("MAV_REDIS_MAX"))),
 }
 
 

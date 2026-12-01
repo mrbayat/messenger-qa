@@ -122,6 +122,8 @@ Redis، اگر سیگنال سناریو Redis باشد: فیلد `connected_cli
 | user-account Primary | ۲۰ | `<= 16` |
 | user-account Replica | ۴۰ | `<= 32` |
 | user-account Redis | ۱۰ | `<= 8` |
+| messenger-app-version Replica | ۲۵ | `<= 20` |
+| messenger-app-version Redis | ۵۰ | `<= 40` |
 
 `user-blocked-service` در سند معماری سقف pool را عدد نداده و فقط گفته poolها قابل تنظیم‌اند. تا رسیدن آن عدد، سناریوهای این سرویس `SATURATION=none` دارند و نمونه‌گیر برایشان آستانه نمی‌سنجد. گذردهی و تأخیر و خطا همان پروفایل‌های این تصمیم است. این استثنا SLO نیست. `Q.UBS.001`
 
