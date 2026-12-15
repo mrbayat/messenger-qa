@@ -31,6 +31,12 @@ e2e/
   scenario-index.md
   scenarios/<flow-slug>/
   scripts/<flow-slug>/
+socket/                تست سرویس سوکت و استخر کاربر؛ D-112
+  README.md
+  open-questions.md
+  scenario-index.md
+  scenarios/<capability-slug>/
+  scripts/<capability-slug>/
 k6/
   lib/
     runtime/                 موتور اجرا؛ از سرویس خبر ندارد
@@ -38,8 +44,11 @@ k6/
     session/                 ورود واقعی و شناسهٔ کاربر مجازی
     signal/                  ساخت کلید و ثبت دستگاه برای پیش‌شرط
     <service-slug>/          رفتار سناریوهای همان میکروسرویس
+    socket/                  استخر کاربر سوکت و بارگذار آن
   proto/
   run.sh
+  pool.sh                    اجرای استخر کاربر سوکت
+  pool.py                    فایل استخر کاربر سوکت
   saturation.py
 ```
 

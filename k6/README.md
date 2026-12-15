@@ -46,6 +46,18 @@ k6/run.sh PT.MAC.CFG.LOAD.001
 
 با نمونه‌گیر روشن، خروج صفر یعنی هم آستانهٔ k6 قبول شده و هم هیچ نمونهٔ اشباع از سقف نگذشته است. با نمونه‌گیر خاموش، خروج صفر فقط قبول آستانهٔ k6 است. خروج غیرصفر یعنی همان معیاری که برای این حالت فعال بوده رد شده است.
 
+## استخر کاربر سوکت
+
+`PT.SOCKET.POOL.LOAD.001` و `PT.SOCKET.POOL.LOAD.002` با `k6/run.sh` اجرا نمی‌شوند. اجرای آن‌ها `k6/pool.sh` است، چون تعداد کار را از فایل استخر حساب می‌کند و کاربر ساخته‌شده را در همان فایل ادغام می‌کند. [`socket/README.md`](../socket/README.md) و `D-112`
+
+```text
+k6/pool.sh grow 1000
+k6/pool.sh refresh
+k6/pool.sh status
+```
+
+بلوک `SOCKET_POOL_*` و `PT_SOCKET_POOL_*` در `.env.example` است. `SOCKET_POOL_PHONE_BASE` جدا از `PHONE_BASE` است و بازهٔ این دو هم‌پوشانی ندارد. `K6_BIN` اگر k6 روی PATH نیست مسیر آن را می‌دهد. فایل استخر توکن زنده دارد و در git نمی‌آید.
+
 ## نتیجه
 
 k6 روی خروجی استاندارد برای هر آستانه `قبول` یا `رد` می‌نویسد. فایل `k6-results/<scenario>.json` خلاصهٔ خام k6 است. با `SATURATION_ENABLED=true` فایل `k6-results/<scenario>.saturation.txt` نمونه‌های ۱۰ثانیه‌ای اشباع است. با `false` این فایل ساخته نمی‌شود.
@@ -77,6 +89,8 @@ k6/lib/messenger-notification-service/  رفتار سناریوهای اعلان
 k6/lib/user-account-service/    رفتار سناریوهای حساب
 k6/lib/messenger-app-version-service/   رفتار سناریوهای بررسی نسخه
 k6/lib/messenger-app-config-service/    رفتار سناریوهای کانفیگ کلاینت
+k6/lib/socket/               ساخت و تازه‌سازی استخر کاربر سوکت و بارگذار استخر برای اسکریپت سوکت
+k6/pool.sh و k6/pool.py      اجرای استخر و فایل استخر
 ```
 
 - فایل سناریو زیر `services/<service>/scripts/` فقط شناسه را به رفتار همان سرویس وصل می‌کند.

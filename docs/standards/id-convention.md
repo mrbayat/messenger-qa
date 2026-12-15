@@ -11,7 +11,7 @@ PT.<SCOPE>.<CAPABILITY>.<TYPE>.<NNN>
 | بخش | مقدار | قاعده |
 | --- | --- | --- |
 | `PT` | ثابت | Performance Test |
-| `SCOPE` | پیشوند سرویس یا `E2E` | پیشوند سرویس فقط از [`docs/services.md`](../services.md). دو تا هشت حرف `A-Z` |
+| `SCOPE` | پیشوند سرویس، `E2E` یا `SOCKET` | پیشوند سرویس فقط از [`docs/services.md`](../services.md). دو تا هشت حرف `A-Z` |
 | `CAPABILITY` | کد قابلیت | دو تا دوازده نویسه، `A-Z` و رقم، شروع با حرف. در شاخص همان محدوده ثبت می‌شود |
 | `TYPE` | نوع تست | `LOAD`، `STRESS`، `SPIKE`، `SOAK`، `CAPACITY` |
 | `NNN` | ترتیب | سه رقم از `001`. شمارنده برای هر ترکیب Scope + Capability + Type جداست |
@@ -25,6 +25,7 @@ PT.<SCOPE>.<CAPABILITY>.<TYPE>.<NNN>
 - کد جریان E2E در `e2e/scenario-index.md` ثبت می‌شود. Scope آن همیشه `E2E` است.
 - `EX` رزرو مثال مستندات است. سرویسی با این پیشوند ثبت نمی‌شود.
 - `E2E` پیشوند سرویس نیست.
+- `SOCKET` پیشوند فضای تست سوکت در `socket/` است و پیشوند سرویس نیست. کد Capability آن در `socket/scenario-index.md` ثبت می‌شود. [D-112](../decisions.md)
 
 مثال شکل شناسه، که سناریوی محصول نیست: `PT.EX.CAP.LOAD.001`.
 

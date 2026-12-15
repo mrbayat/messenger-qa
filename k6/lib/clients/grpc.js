@@ -2,9 +2,13 @@ import grpc from 'k6/net/grpc';
 import { required } from '../runtime/env.js';
 import { wireCalls } from '../runtime/metrics.js';
 
+// مسیر proto از جای همین فایل حساب می‌شود، نه از جای اسکریپت سناریو،
+// تا اسکریپت با هر عمقی (services/، socket/، e2e/) همین کلاینت را صدا بزند.
+const PROTO_ROOT = decodeURIComponent(import.meta.resolve('../../proto').replace(/^file:\/\//, ''));
+
 const client = new grpc.Client();
 client.load(
-  ['../../../../k6/proto'],
+  [PROTO_ROOT],
   'blocked/v1/blocked.proto',
   'notification/v1/user_device.proto',
   'user_account/external/user_account_external.proto',

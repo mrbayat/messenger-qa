@@ -22,6 +22,7 @@
 | D-109 | `notification.v1.UserDeviceService/SavePushToken` از gateway دیده می‌شود. کلاینت Bearer می‌فرستد و `x-user-id` را gateway می‌سازد. جزئیات زیر همین شناسه است | accepted | 2026-11-10 |
 | D-110 | `UserAccountExternalService` از gateway دیده می‌شود. کلاینت Bearer می‌فرستد و `x-user-id` را gateway می‌سازد. سرویس داخلی حساب زده نمی‌شود. جزئیات زیر همین شناسه است | accepted | 2026-11-15 |
 | D-111 | `messenger.appconfig.v1.ClientConfigService/GetActiveClientConfig` از gateway با gRPC دیده می‌شود. کلاینت metadataهای `authorization: Bearer <accessToken>` و `x-client-platform` را می‌فرستد و `x-user-id` را gateway می‌سازد. جزئیات زیر همین شناسه است | accepted | 2026-12-01 |
+| D-112 | فضای تست سوکت `socket/` با پیشوند شناسهٔ `SOCKET` است. تست سوکت ورود نمی‌زند و کاربر را از استخر محلی برمی‌دارد. استخر با جریان کامل ورود ساخته و با `token/refresh` زنده نگه داشته می‌شود. جزئیات زیر همین شناسه است | accepted | 2026-12-15 |
 
 ## D-106 — پیش‌فرض بار فاز ۱
 
@@ -218,6 +219,36 @@ SOURCE: User Account Service — Architecture Document | version: unversioned | 
 کلاینت نشست موبایل `D-104` را می‌فرستد: metadataهای `authorization: Bearer <accessToken>` و `x-client-platform` (مانند `android`، `ios`، `web` یا `desktop`). metadata `x-user-id` را کلاینت نمی‌فرستد؛ gateway بعد از اعتبارسنجی توکن آن را تزریق می‌کند. آدرس و حالت TLS در `GATEWAY_GRPC_ADDR` و `GATEWAY_GRPC_PLAINTEXT` است و با `D-108` یکی است. proto اجرا در `k6/proto/clientconfig/v1/client_config.proto` است.
 
 SOURCE: client_config.proto | version: unversioned | ClientConfigService؛ SOURCE: messenger-app-config-service | interceptor/auth.go و clientconfig/handler.go
+
+## D-112 — فضای تست سوکت و استخر کاربر
+
+سرویس سوکت تست اصلی فاز بعد است. تست‌هایش در [`socket/`](../socket/README.md) در ریشهٔ مخزن هستند و پیشوند شناسه‌شان `SOCKET` است: `PT.SOCKET.<CAPABILITY>.<TYPE>.<NNN>`. `SOCKET` مثل `E2E` ردیف رجیستری سرویس نمی‌گیرد. وقتی سند سرویس سوکت برسد، slug و پیشوند خود سرویس در `docs/services.md` ثبت می‌شود و شناسه‌های `SOCKET` عوض نمی‌شوند. سناریوی این فضا می‌تواند از چند سرویس بگذرد، چون کاربر سوکت فقط پس از ورود کامل وجود دارد.
+
+**استخر کاربر.** کاربر سوکت کاربر واقعی qa است و یک‌بار با این پنج گام ساخته می‌شود: `otp/send`، `otp/verify`، `POST /api/signal/v1/keys`، `SavePushToken`، `UpdateDisplayName`. کاربری در استخر می‌آید که هر پنج گام موفق باشد. `PT.SOCKET.POOL.LOAD.001`
+
+- استخر فایل محلی ماشین QA است (`SOCKET_POOL_FILE`، پیش‌فرض `socket-pool/users.json`). توکن زندهٔ qa دارد و وارد git نمی‌شود.
+- اسکریپت سوکت ورود نمی‌زند. کاربر را با `k6/lib/socket/pool.js` از استخر برمی‌دارد و مستقیم وصل می‌شود.
+- ورود تازه فقط برای بزرگ کردن استخر است: `k6/pool.sh grow <هدف>` فقط کمبود را می‌سازد.
+- access موبایل ۱۲ ساعت و refresh ۱۴۴۰ ساعت است. توکن فقط با `k6/pool.sh refresh` تازه می‌شود. اسکریپت سوکت refresh نمی‌زند، چون refresh توکن را می‌چرخاند و فایل استخر را کهنه می‌کند. `PT.SOCKET.POOL.LOAD.002`
+- شمارهٔ استخر از `SOCKET_POOL_PHONE_BASE` است، جدا از `PHONE_BASE`. verify برای کاربر موجود دستگاه‌های signal-keys او را پاک می‌کند و همهٔ نشست‌هایش را باطل می‌کند. پس هیچ سناریوی دیگری روی بازهٔ استخر ورود نمی‌زند و پایه پس از ساخت استخر عوض نمی‌شود.
+
+**عددهای استخر.** این عددها SLO نیستند. ساخت استخر آماده‌سازی تست سوکت است و باید کوتاه بماند، ولی از بازهٔ بار هدف D-106 (۱ تا ۲۰ عملیات Business در ثانیه) و از سقف ۵۰۰ درخواست در ثانیه بیرون نرود.
+
+| مورد | `PT.SOCKET.POOL.LOAD.001` | `PT.SOCKET.POOL.LOAD.002` |
+| --- | --- | --- |
+| مدل | open، تعداد کار ثابت | open، تعداد کار ثابت |
+| نرخ | ۵ کاربر در ثانیه، حدود ۲۵ درخواست در ثانیه | ۱۰ کار در ثانیه |
+| سقف همزمانی | ۵۰ | ۲۰ |
+| Ramp-up | ۳۰ ثانیه؛ برای کمتر از ۱۵۰ کار حذف می‌شود | ۱۰ ثانیه؛ برای کمتر از ۱۰۰ کار حذف می‌شود |
+| Think time | ۲ ثانیه بین send و verify، مثل `PT.UAS.OTP.LOAD.001` | ندارد |
+| کلید یک‌بارمصرف | ۱۰۰ برای هر دستگاه، زیر سقف ۱۵۰ سند | — |
+| آستانهٔ گام | `otp` مثل `PT.UAS.OTP.LOAD.001`، `keys` مثل `PT.SKS.REG.LOAD.001`، `push` مثل `PT.MNS.TOK.LOAD.001`، `name` مثل `PT.UAC.PRF.LOAD.005` | مثل `PT.UAS.REF.LOAD.001` |
+| خطا و توقف | D-106 | D-106 |
+| گذردهی | همهٔ کارهای برنامه موفق؛ کمبود با کد خروج ۳ گزارش می‌شود | همان |
+| refresh وقتی | — | کمتر از ۴ ساعت از access مانده |
+| کاربر قابل استفادهٔ سوکت | — | access حداقل ۲ ساعت دیگر معتبر |
+
+SOURCE: config.develop.yaml | version: unversioned | auth.jwt و auth.otp_expire_seconds؛ SOURCE: user-auth-service — REST API | version: unversioned | §4 و §6؛ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §8
 
 ## باز
 
