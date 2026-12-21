@@ -1,0 +1,147 @@
+# نگه‌داشتن اتصال سوکت با heartbeat
+
+## 1. Scenario ID
+
+`PT.SOCKET.CONN.LOAD.001`
+
+## 2. Scenario Name
+
+اتصال پایدار کاربرهای استخر به سرویس سوکت با یک‌بار `GET_MY_FULL_DEVICES` و `HEARTBEAT` دوره‌ای بین ۲۰ تا ۳۰ ثانیه
+
+## 3. Business Objective
+
+آیا کاربرهای واردشده، پس از باز کردن برنامه، به سوکت وصل می‌مانند و اتصالشان زیر بار ثابت نمی‌افتد؟ هر قابلیت بلادرنگ پیام‌رسان، از پیام و رسید تا تماس و حضور، روی همین اتصال است. اگر اتصال بیفتد یا heartbeat جواب نگیرد، ورودی مسیریابی کاربر منقضی می‌شود و پیام بلادرنگ به او نمی‌رسد. این سناریو پایهٔ همهٔ سناریوهای بعدی سوکت است. `D-113`
+
+## 4. Description
+
+بازیگر کلاینت موبایل Android است که از APISIX به socket-gateway-service می‌رسد. هر کاربر مجازی یک کاربر یکتای استخر است و یک اتصال Socket.IO نگه می‌دارد. ورود نمی‌زند و refresh نمی‌زند. `D-112`
+
+واحد کار یک اتصال است: upgrade به WebSocket روی `/socket.io/`، دست‌دادن Engine.IO و CONNECT به namespace پیش‌فرض، یک‌بار `GET_MY_FULL_DEVICES` به‌عنوان اولین و تنها درخواست کاربردی، و سپس `HEARTBEAT` با فاصلهٔ ثابت همان اتصال تا پایان اجرا. فاصله یک‌بار برای هر اتصال به‌صورت عدد صحیح یکنواخت در بازهٔ `[20, 30]` ثانیه انتخاب می‌شود. پس ضربان کل سرور هم‌زمان نیست.
+
+`IDENTIFY` عمداً فرستاده نمی‌شود. در سرویس اختیاری است و بدون آن اتصال قطع نمی‌شود. این سناریو فقط اتصال و heartbeat را می‌سنجد و بار `IDENTIFY` سناریوی جدای خودش را می‌گیرد.
+
+SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.2
+
+اگر اتصال زودتر از پایان اجرا بیفتد، افتادن ثبت می‌شود و همان کاربر مجازی پس از `RECONNECT_DELAY_SECONDS` دوباره وصل می‌شود. پس شمار اتصال باز تا پایان اجرا ثابت می‌ماند.
+
+## 5. Preconditions
+
+- محیط اجرا `qa` است. `D-102`
+- استخر دست‌کم `PT_SOCKET_CONN_LOAD_001_VUS` کاربر دارد که access آن‌ها تا طول اجرا به‌علاوهٔ ۶۰ ثانیه معتبر است. پیش از اجرا `k6/pool.sh refresh` زده می‌شود. اگر کم باشد، اجرا پیش از بار رد می‌شود.
+- کاربرهای استخر با `MOBILE_OS=Android` ساخته شده‌اند. سرویس سوکت فقط `X-Platform-Id` برابر `Android` یا `Web` را می‌پذیرد. `Q.SOCKET.009`
+- روش رساندن access به APISIX در `SOCKET_AUTH_MODE` درست تنظیم شده است. `Q.SOCKET.007`
+- هیچ اجرای دیگری هم‌زمان از همین کاربرهای استخر به سوکت وصل نیست. دو اتصال از یک دستگاه ورودی مسیریابی یکدیگر را جایگزین می‌کنند.
+- `ratelimit` در qa روشن است. همهٔ کاربرهای مجازی از یک IP می‌آیند و زیر سقف لایهٔ IP می‌مانند. `D-113`، `Q.SOCKET.008`
+
+## 6. Test Flow
+
+1. آماده‌سازی، در init: بارگذار استخر کاربرهای معتبر را می‌خواند. کاربر مجازی `n` کاربر `n` را برمی‌دارد.
+2. اتصال: `GET <SOCKET_URL>/socket.io/?EIO=4&transport=websocket` با access کاربر. پاسخ باید `101` باشد. سرور قاب open Engine.IO (`0{...}`) را می‌فرستد و کلاینت `40` می‌فرستد. سرور `40{"sid":...}` می‌دهد. زمان از شروع upgrade تا همین قاب، تأخیر اتصال است.
+3. اولین درخواست: کلاینت `42["GET_MY_FULL_DEVICES"]` را یک‌بار می‌فرستد. پاسخ روی کانال `message` با `event` برابر `GET_MY_FULL_DEVICES_ACK` و `status` برابر `success` است و `data.devices` آرایه است و دستگاه جاری در آن نیست. با رسیدن این پاسخ اتصال «برقرار» شمرده می‌شود.
+4. نگه‌داشتن: هر `beat` ثانیه یک `42["HEARTBEAT"]` فرستاده می‌شود. پاسخ `HEARTBEAT_ACK` با `status` برابر `success` است. پاسخ‌ها به ترتیب فرستادن با heartbeatها جفت می‌شوند. ping Engine.IO سرور (`2`) با `3` جواب می‌گیرد.
+5. پایان: در پایان steady، کلاینت `41` می‌فرستد و اتصال را می‌بندد. این بستن تمیز است و افتادن شمرده نمی‌شود.
+6. افتادن: اگر اتصال پیش از پایان بسته شود، `socket_dropped` ثبت می‌شود، heartbeatهای بی‌پاسخ ناموفق‌اند، و کاربر مجازی پس از مکث دوباره از گام ۲ شروع می‌کند.
+
+## 7. API / Operations
+
+| ترتیب | بازیگر | عملیات | پروتکل | کلاس درخواست | نشانهٔ موفقیت | منبع |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | کلاینت موبایل از APISIX | upgrade روی `/socket.io/` با `EIO=4` و `transport=websocket` | WebSocket | access موبایل معتبر کاربر استخر | `101` و سپس قاب open Engine.IO | SOURCE: socket-gateway-service — Architecture \| commit 7a310f1 \| §4.1 و §4.2 |
+| 2 | کلاینت | CONNECT به namespace `/` (`40`) | Socket.IO v4 | بدون payload | `40{"sid":...}` | SOURCE: socket-gateway-service — Architecture \| commit 7a310f1 \| §4.1 |
+| 3 | کلاینت | `GET_MY_FULL_DEVICES`، یک‌بار | Socket.IO event | بدون payload، نقش `user.mobile` | `GET_MY_FULL_DEVICES_ACK` با `status: success` و `devices` آرایه بدون دستگاه جاری | SOURCE: socket-gateway-service — Architecture \| commit 7a310f1 \| §4.3، Session, presence & devices |
+| 4 | کلاینت | `HEARTBEAT`، هر `beat` ثانیه | Socket.IO event | بدون payload | `HEARTBEAT_ACK` با `status: success` | SOURCE: socket-gateway-service — Architecture \| commit 7a310f1 \| §4.3، Session, presence & devices |
+| 5 | سرور و کلاینت | ping و pong Engine.IO | Engine.IO v4 | — | کلاینت هر `2` را با `3` جواب می‌دهد | SOURCE: config.qa.yaml \| commit 7a310f1 \| socketio.ping_interval و ping_timeout |
+
+## 8. Test Data
+
+| موجودیت | حجم | کاردینالیتی | مبدأ مقدار | یکتا به‌ازای کاربر مجازی | پیش‌ساخته یا داخل تست |
+| --- | --- | --- | --- | --- | --- |
+| کاربر استخر | `PT_SOCKET_CONN_LOAD_001_VUS`، پیش‌فرض ۱۰۰۰ | یک اتصال باز برای هر کاربر | فایل استخر | بله | پیش‌ساخته با `PT.SOCKET.POOL.LOAD.001` |
+| فاصلهٔ heartbeat | یکی برای هر اتصال | — | عدد صحیح تصادفی یکنواخت در `[HEARTBEAT_MIN_SECONDS, HEARTBEAT_MAX_SECONDS]` | بله | داخل تست |
+
+## 9. Load Profile
+
+| فیلد | مقدار |
+| --- | --- |
+| Workload model | closed — هر کاربر مجازی یک اتصال پایدار است. منبع: D-113 |
+| Virtual users / concurrency | ۱۰۰۰ اتصال هم‌زمان. منبع: D-113 |
+| Arrival rate | ۵ اتصال تازه در ثانیه در ramp. منبع: D-113 |
+| Ramp-up | `VUS / CONNECT_RATE`، برای ۱۰۰۰ برابر ۲۰۰ ثانیه، خطی. منبع: D-113 |
+| Steady state | ۶۰۰ ثانیه با همهٔ اتصال‌ها باز. منبع: D-113 |
+| Ramp-down | بستن هم‌زمان همهٔ اتصال‌ها در پایان steady با `41` |
+| Think time | فاصلهٔ heartbeat، ۲۰ تا ۳۰ ثانیه برای هر اتصال. منبع: درخواست تیم QA؛ زیر `expected_client_heartbeat` برابر ۳۰ ثانیه در config.qa.yaml |
+| Data mix | not applicable — همهٔ کاربرها یک رفتار دارند |
+| Stop condition | پایان steady، یا توقف خودکار وقتی نسبت اتصال ناموفق پس از ۶۰ ثانیه از ۱۰٪ بگذرد، یا وقتی تعداد قاب فرستاده‌شده از ۵۰۰ در ثانیه بگذرد. منبع: D-106 |
+
+بار پیام روی سرور در steady برای ۱۰۰۰ اتصال حدود ۴۰ heartbeat در ثانیه است و بیشینهٔ آن، اگر همه ۲۰ ثانیه انتخاب کنند، ۵۰ در ثانیه.
+
+## 10. Expected Behavior
+
+### رفتار مستند محصول
+
+- سرویس فقط Socket.IO v4 روی Engine.IO با transport برابر `websocket` دارد. پاسخ سرور همیشه روی رویداد `message` با پاکت `{event, status, data}` است.
+- اتصال فقط از هدرهایی ساخته می‌شود که gateway بالادست پس از بررسی JWT می‌گذارد. هدر نامعتبر یا ناموجود اتصال را بی‌صدا قطع می‌کند.
+- `GET_MY_FULL_DEVICES` فقط برای نقش موبایل است و دستگاه جاری را برنمی‌گرداند. برای کاربر استخر که فقط یک دستگاه موبایل دارد، فهرست خالی است.
+- `HEARTBEAT` پاسخ `{}` دارد و TTL ورودی مسیریابی را تازه می‌کند. `conn_ttl` صد ثانیه و `expected_client_heartbeat` سی ثانیه است.
+- رویدادی که از سقف نرخ بگذرد حذف می‌شود و سرور `rate_limit_exceeded` می‌فرستد. اتصال قطع نمی‌شود.
+
+SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.1، §4.2، §4.3، §4.6؛ SOURCE: config.qa.yaml | commit 7a310f1 | routing.conn_ttl و routing.expected_client_heartbeat
+
+### شرط قبولی این تست
+
+- اتصال ناموفق است اگر upgrade برابر `101` نباشد، CONNECT تا `CONNECT_TIMEOUT_SECONDS` نرسد، سرور `44` بدهد، اتصال پیش از پاسخ `GET_MY_FULL_DEVICES` بسته شود، یا پاسخ آن درست نباشد.
+- پاسخ `GET_MY_FULL_DEVICES` ناموفق است اگر تا `ACK_TIMEOUT_SECONDS` نرسد، به‌جایش خطا یا `rate_limit_exceeded` بیاید، `status` برابر `success` نباشد، یا `devices` آرایه نباشد. اگر دستگاه جاری در فهرست باشد، خطای صحت است.
+- heartbeat ناموفق است اگر پاسخ تا `ACK_TIMEOUT_SECONDS` نرسد، `status` برابر `success` نباشد، برای آن `rate_limit_exceeded` بیاید، یا اتصال پیش از پاسخ بسته شود.
+- اتصال افتاده است اگر اتصال برقرارشده پیش از پایان steady، بدون بستن کلاینت، بسته شود.
+- رویدادهای `BAD_REQUEST`، `ACCESS_DENIED`، `NOT_FOUND`، `INTERNAL_SERVER_ERROR` و `auth:access-token:expired` در `socket_server_events` با برچسب `event` شمرده می‌شوند.
+
+## 11. Performance Metrics
+
+| شاخص | تعریف در این سناریو | پنجره |
+| --- | --- | --- |
+| Throughput | اتصال برقرارشده (`socket_established`)، heartbeat فرستاده‌شده (`socket_heartbeats_sent`) | کل اجرا |
+| Latency | تأخیر اتصال تا `40` (`socket_connect_latency`)، تأخیر `GET_MY_FULL_DEVICES` (`socket_devices_latency`)، تأخیر heartbeat تا ACK (`socket_heartbeat_latency`). p50، p95، p99، max | کل اجرا |
+| Error rate | اتصال ناموفق (`socket_connect_failed`)، پاسخ devices ناموفق (`socket_devices_failed`)، heartbeat ناموفق (`socket_heartbeat_failed`)، اتصال افتاده (`socket_dropped`) | کل اجرا |
+| Saturation | not applicable — دسترسی اجراکننده به Redis و NATS سرویس سوکت تعریف نشده است. اشباع از داشبورد سرویس سوکت جدا خوانده می‌شود | — |
+
+## 12. Success Criteria
+
+- Throughput: اتصال برقرارشده ≥ ۹۹٪ VUS | پنجره: کل اجرا | منبع: D-113، D-106
+- Latency p95: < 1000 ms برای اتصال، devices و heartbeat | پنجره: کل اجرا | منبع: D-106
+- Latency p99: < 2000 ms برای اتصال، devices و heartbeat | پنجره: کل اجرا | منبع: D-106
+- Error rate: < 1% برای اتصال، devices، heartbeat و افتادن | پنجره: کل اجرا | منبع: D-106
+- Saturation: not applicable
+- صحت زیر بار: دستگاه جاری در `GET_MY_FULL_DEVICES_ACK` نیست و شکل پاسخ درست است (`correctness_failed` برابر ۰)
+
+## 13. Dependencies
+
+| وابستگی | نقش در مسیر | مرز |
+| --- | --- | --- |
+| APISIX | بررسی JWT و ساخت هدرهای `X-User-*` | داخل اندازه‌گیری |
+| socket-gateway-service | تحت آزمون | داخل اندازه‌گیری |
+| Redis مسیریابی و rate limit سرویس سوکت | ثبت اتصال، TTL، سطل نرخ | داخل اندازه‌گیری |
+| NATS | `presence.device.heartbeat` فقط برای app state فعال؛ بدون `IDENTIFY` فعال نمی‌شود | داخل مسیر ولی بی‌بار |
+| user-auth-service، signal-keys-service | ساخت کاربر | حذف شده؛ پیش‌ساخته در استخر |
+
+## 14. Cleanup
+
+| مورد | اقدام | در صورت شکست پاک‌سازی |
+| --- | --- | --- |
+| اتصال‌ها | در پایان با `41` و بستن WebSocket | سرور ورودی مسیریابی را پس از `conn_ttl` منقضی می‌کند |
+| کاربر و توکن استخر | دست نمی‌خورد | — |
+
+## 15. Implementation Notes
+
+- اجرا: `k6/run.sh PT.SOCKET.CONN.LOAD.001`. پیش از آن `k6/pool.sh refresh` و `k6/pool.sh status`.
+- اسکریپت: [`socket/scripts/connection/PT.SOCKET.CONN.LOAD.001.js`](../../scripts/connection/PT.SOCKET.CONN.LOAD.001.js). رفتار: [`k6/lib/socket/connection.js`](../../../k6/lib/socket/connection.js). قاب‌های Socket.IO: [`k6/lib/socket/engineio.js`](../../../k6/lib/socket/engineio.js). `D-101`
+- k6 کلاینت Socket.IO ندارد. اسکریپت با `k6/ws` همان قاب‌های Engine.IO و Socket.IO v4 را می‌سازد و می‌خواند. ack callback فرستاده نمی‌شود، چون سرویس پاسخ را روی `message` می‌دهد.
+- روش رساندن توکن با `SOCKET_AUTH_MODE` است: `bearer-header`، `query` با نام `SOCKET_TOKEN_QUERY_PARAM`، یا `direct-headers` برای اتصال مستقیم به سرویس بدون APISIX. حالت آخر اعتبار JWT را نمی‌سنجد و فقط برای عیب‌یابی qa است. `Q.SOCKET.007`
+- `ACK_TIMEOUT_SECONDS` باید از کمینهٔ فاصلهٔ heartbeat کمتر باشد. اسکریپت در غیر این صورت پیش از بار رد می‌شود.
+- اسکریپت `auth:access-token:resume` نمی‌فرستد. توکن کاربر استخر باید تا پایان اجرا معتبر باشد و بارگذار همین را می‌سنجد.
+- برچسب `heartbeat_s` روی متریک heartbeat فاصلهٔ همان اتصال است.
+
+## تاریخچه
+
+| تاریخ | ارجاع | شرح |
+| --- | --- | --- |
+| 2026-12-21 | D-113 | ثبت اولیه و اسکریپت k6 |

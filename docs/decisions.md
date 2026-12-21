@@ -23,6 +23,7 @@
 | D-110 | `UserAccountExternalService` از gateway دیده می‌شود. کلاینت Bearer می‌فرستد و `x-user-id` را gateway می‌سازد. سرویس داخلی حساب زده نمی‌شود. جزئیات زیر همین شناسه است | accepted | 2026-11-15 |
 | D-111 | `messenger.appconfig.v1.ClientConfigService/GetActiveClientConfig` از gateway با gRPC دیده می‌شود. کلاینت metadataهای `authorization: Bearer <accessToken>` و `x-client-platform` را می‌فرستد و `x-user-id` را gateway می‌سازد. جزئیات زیر همین شناسه است | accepted | 2026-12-01 |
 | D-112 | فضای تست سوکت `socket/` با پیشوند شناسهٔ `SOCKET` است. تست سوکت ورود نمی‌زند و کاربر را از استخر محلی برمی‌دارد. استخر با جریان کامل ورود ساخته و با `token/refresh` زنده نگه داشته می‌شود. جزئیات زیر همین شناسه است | accepted | 2026-12-15 |
+| D-113 | سناریوهای سوکت با `k6/ws` و قاب‌های دست‌ساز Socket.IO v4 نوشته می‌شوند. هر سناریو یک هدف دارد. عدد بار سناریوهای اتصال زیر سقف لایهٔ IP محدودکنندهٔ نرخ qa است، چون همهٔ VUها از یک IP می‌آیند. جزئیات زیر همین شناسه است | accepted | 2026-12-21 |
 
 ## D-106 — پیش‌فرض بار فاز ۱
 
@@ -249,6 +250,39 @@ SOURCE: client_config.proto | version: unversioned | ClientConfigService؛ SOURC
 | کاربر قابل استفادهٔ سوکت | — | access حداقل ۲ ساعت دیگر معتبر |
 
 SOURCE: config.develop.yaml | version: unversioned | auth.jwt و auth.otp_expire_seconds؛ SOURCE: user-auth-service — REST API | version: unversioned | §4 و §6؛ SOURCE: Signal Keys Service — REST API Reference | 2.0.0 | §8
+
+## D-113 — سناریوهای سوکت و عدد بار اتصال
+
+سرویس سوکت `socket-gateway-service` است: Socket.IO v4 روی Engine.IO v4، فقط transport برابر `websocket`، مسیر `/socket.io/`. سرور همهٔ پاسخ‌ها را روی رویداد `message` با پاکت `{event, status, data}` می‌فرستد. k6 کلاینت Socket.IO ندارد. پس اسکریپت با `k6/ws` قاب‌ها را خودش می‌سازد و می‌خواند: [`k6/lib/socket/engineio.js`](../k6/lib/socket/engineio.js). کتابخانهٔ بیرونی Socket.IO برای k6 استفاده نمی‌شود تا اجرا به ساخت k6 سفارشی وابسته نشود.
+
+- هر سناریوی سوکت یک هدف دارد و جدا نوشته می‌شود. capability اتصال `CONN` با slug `connection` است.
+- سناریوی سوکت از استخر D-112 کاربر برمی‌دارد، ورود و refresh نمی‌زند و `auth:access-token:resume` نمی‌فرستد. بارگذار فقط کاربری را برمی‌دارد که access او تا طول اجرا به‌علاوهٔ ۶۰ ثانیه معتبر است.
+- مدل بار اتصال closed است: هر VU یک اتصال پایدار. اتصال افتاده ثبت می‌شود و همان VU پس از مکث دوباره وصل می‌شود.
+- آستانه‌های تأخیر و خطا همان D-106 (P-LOOP) هستند.
+
+**سقف لایهٔ IP.** محدودکنندهٔ نرخ دو لایه دارد: برای هر کاربر و برای هر IP. لایهٔ IP ظرفیت و نرخ پرشدن قاعده را در `ip_multiplier` (۳ در qa) ضرب می‌کند و هزینهٔ رویداد را عوض نمی‌کند. همهٔ VUهای یک ماشین k6 یک IP دارند. پس عدد بار سناریوی اتصال باید زیر سقف IP بماند، وگرنه خطای اندازه‌گیری‌شده از خود تست است.
+
+| رویداد | قاعده | سقف IP در qa | بار این سناریو |
+| --- | --- | --- | --- |
+| `HEARTBEAT` | signal: ظرفیت ۳۰، پرشدن ۲۰ در ثانیه، هزینهٔ ۱ | ۶۰ در ثانیه، ظرفیت ۹۰ | ۱۰۰۰ اتصال با فاصلهٔ ۲۰ تا ۳۰ ثانیه: میانگین حدود ۴۰ و بیشینهٔ ۵۰ در ثانیه |
+| `GET_MY_FULL_DEVICES` | read: ظرفیت ۲۰، پرشدن ۵ در ثانیه، هزینهٔ ۲ | ۷٫۵ در ثانیه، ظرفیت ۳۰ رویداد | یک‌بار برای هر اتصال، با نرخ اتصال ۵ در ثانیه |
+
+SOURCE: config.qa.yaml | commit 7a310f1 | ratelimit؛ SOURCE: socket-gateway-service — cmd/gateway/providers.go | commit 7a310f1 | provideRateLimitRegistry؛ SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.6
+
+**عددهای `PT.SOCKET.CONN.LOAD.001`.** این عددها SLO نیستند. هدف تیم QA فعلاً ۱۰۰۰ کاربر استخر است.
+
+| مورد | مقدار | دلیل |
+| --- | --- | --- |
+| اتصال هم‌زمان | ۱۰۰۰ | اندازهٔ استخر هدف تیم QA. با کمینهٔ ۲۰ ثانیه، سقف IP برای heartbeat حدود ۱۲۰۰ اتصال از یک IP است |
+| نرخ اتصال | ۵ در ثانیه | زیر ۷٫۵ در ثانیهٔ سقف IP برای `GET_MY_FULL_DEVICES` |
+| Ramp-up | `VUS / 5` ثانیه، ۲۰۰ ثانیه برای ۱۰۰۰ | از نرخ اتصال |
+| Steady | ۶۰۰ ثانیه | دست‌کم ۲۰ heartbeat برای هر اتصال و چند دورهٔ `conn_ttl` صدثانیه‌ای |
+| فاصلهٔ heartbeat | عدد صحیح یکنواخت در `[20, 30]` ثانیه، یک‌بار برای هر اتصال | درخواست تیم QA؛ زیر `expected_client_heartbeat` سی ثانیه |
+| مهلت پاسخ | ۱۰ ثانیه برای ACK و برای CONNECT | کمتر از کمینهٔ فاصلهٔ heartbeat، تا پاسخ‌ها قاطی نشوند |
+| مکث اتصال دوباره | ۵ ثانیه | تا اتصال ناموفق حلقهٔ تند نسازد |
+| اتصال برقرارشده | ≥ ۹۹٪ VUS | همان سهم خطای D-106 |
+
+بیش از حدود ۱۲۰۰ اتصال یا نرخ اتصال بیش از ۷ در ثانیه از یک IP، یا چند ماشین k6، یا تصمیم qa دربارهٔ `ip_multiplier` می‌خواهد. `Q.SOCKET.008`
 
 ## باز
 

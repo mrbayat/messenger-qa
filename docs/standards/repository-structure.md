@@ -31,7 +31,7 @@ e2e/
   scenario-index.md
   scenarios/<flow-slug>/
   scripts/<flow-slug>/
-socket/                تست سرویس سوکت و استخر کاربر؛ D-112
+socket/                تست سرویس سوکت و استخر کاربر؛ D-112 و D-113
   README.md
   open-questions.md
   scenario-index.md
@@ -44,7 +44,7 @@ k6/
     session/                 ورود واقعی و شناسهٔ کاربر مجازی
     signal/                  ساخت کلید و ثبت دستگاه برای پیش‌شرط
     <service-slug>/          رفتار سناریوهای همان میکروسرویس
-    socket/                  استخر کاربر سوکت و بارگذار آن
+    socket/                  استخر کاربر سوکت، قاب‌های Socket.IO و رفتار سناریوهای سوکت
   proto/
   run.sh
   pool.sh                    اجرای استخر کاربر سوکت

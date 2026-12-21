@@ -4,7 +4,7 @@
 
 در محصول، کاربر فقط بعد از ورود کامل به سوکت وصل می‌شود: `accessToken` و `refreshToken` دارد، کلید Signal دستگاهش ثبت شده، توکن پوش ذخیره شده و نام نمایشی دارد. تست سوکت هر بار این ورود را تکرار نمی‌کند. تیم QA یک‌بار **استخر کاربر** می‌سازد و تست‌های سوکت از همان کاربرها برمی‌دارند و مستقیم وصل می‌شوند.
 
-سند خود سرویس سوکت هنوز نرسیده است. تا رسیدنش فقط استخر کاربر در این پوشه سناریو دارد. سؤال‌هایی که پیش از نوشتن سناریوی سوکت باید جواب بگیرند در [`open-questions.md`](open-questions.md) هستند.
+سرویس سوکت `socket-gateway-service` است: Socket.IO v4 روی Engine.IO، فقط websocket. هر سناریوی سوکت یک هدف دارد و جدا نوشته می‌شود. روش و عددهای بار در [D-113](../docs/decisions.md) است. سؤال‌های باز در [`open-questions.md`](open-questions.md) هستند.
 
 ## چیدمان
 
@@ -15,7 +15,9 @@ socket/
   scenario-index.md       Capability و سناریوهای این فضا
   scenarios/user-pool/    مشخصات ساخت و تازه‌سازی استخر
   scripts/user-pool/      اسکریپت k6 همان دو سناریو
-k6/lib/socket/            رفتار استخر و بارگذار استخر برای اسکریپت سوکت
+  scenarios/connection/   مشخصات سناریوهای اتصال سوکت
+  scripts/connection/     اسکریپت k6 سناریوهای اتصال
+k6/lib/socket/            رفتار استخر، قاب‌های Socket.IO و رفتار سناریوهای سوکت
 k6/pool.sh                اجرای استخر: grow، refresh، status
 k6/pool.py                فایل استخر: برنامه‌ریزی، ادغام، وضعیت
 socket-pool/users.json    خود استخر؛ محلی و بیرون از git
@@ -121,7 +123,7 @@ SOURCE: user-auth-service — REST API | version: unversioned | §4، `POST /api
 import exec from 'k6/execution';
 import { loadPool, requireUsers, userForVu } from '../../../k6/lib/socket/pool.js';
 
-const users = loadPool();          // فقط کاربرهایی که access آن‌ها تا SOCKET_POOL_MIN_VALID_SECONDS دیگر معتبر است
+const users = loadPool(3600);      // access تا بیشینهٔ SOCKET_POOL_MIN_VALID_SECONDS و طول اجرا معتبر باشد
 requireUsers(users, 1000);         // اگر کم باشد، اجرا پیش از بار رد می‌شود
 
 export default function () {
@@ -134,9 +136,34 @@ export default function () {
 - `refreshToken` به اسکریپت سوکت داده نمی‌شود. refresh توکن را می‌چرخاند و توکن قبلی را بی‌اعتبار می‌کند. اگر اسکریپت سوکت خودش refresh بزند، فایل استخر کهنه می‌شود. تازه‌سازی فقط با `k6/pool.sh refresh` است.
 - `SOCKET_POOL_MIN_VALID_SECONDS` کمتر از طول اجرای سوکت گذاشته نمی‌شود.
 
+## سناریوهای سوکت
+
+| ID | هدف | اجرا |
+| --- | --- | --- |
+| [`PT.SOCKET.CONN.LOAD.001`](scenarios/connection/PT.SOCKET.CONN.LOAD.001.md) | اتصال پایدار، یک‌بار `GET_MY_FULL_DEVICES`، و `HEARTBEAT` با فاصلهٔ ثابت ۲۰ تا ۳۰ ثانیه برای هر اتصال | `k6/run.sh PT.SOCKET.CONN.LOAD.001` |
+
+ترتیب اجرا:
+
+```bash
+k6/pool.sh status
+```
+
+```bash
+k6/pool.sh refresh
+```
+
+```bash
+k6/run.sh PT.SOCKET.CONN.LOAD.001
+```
+
+`SOCKET_URL` نشانی پایهٔ سوکت qa است، مثل `wss://host`. `SOCKET_AUTH_MODE` روش رساندن access به APISIX است: `bearer-header`، `query` یا `direct-headers`. `Q.SOCKET.007`
+
+همهٔ VUهای یک ماشین k6 یک IP دارند و محدودکنندهٔ نرخ سوکت لایهٔ IP دارد. پیش از بالا بردن تعداد اتصال یا نرخ اتصال، جدول سقف IP در D-113 را ببینید. `Q.SOCKET.008`
+
 ## ریسک مخصوص این فضا
 
 | ID | موضوع | نوع حساسیت | شاهد | نوع تست کاندید | سناریو |
 | --- | --- | --- | --- | --- | --- |
 | RSK.SOCKET.001 | ورود دوبارهٔ کاربر استخر از سناریوی دیگر | consistency | verify برای کاربر موجود `DeleteUser` و `CleanupAllSessions` می‌زند. SOURCE: user-auth-service — REST API \| version: unversioned \| §4 | — | بازهٔ شمارهٔ جدا در D-112؛ سناریو ندارد |
 | RSK.SOCKET.002 | کهنه شدن توکن استخر در میانهٔ اجرای سوکت | io | access موبایل ۱۲ ساعت است. SOURCE: config.develop.yaml \| version: unversioned \| auth.jwt | LOAD | [`PT.SOCKET.POOL.LOAD.002`](scenarios/user-pool/PT.SOCKET.POOL.LOAD.002.md) |
+| RSK.SOCKET.003 | افتادن اتصال پایدار یا منقضی شدن ورودی مسیریابی | io | `conn_ttl` صد ثانیه و heartbeat مورد انتظار سی ثانیه. SOURCE: config.qa.yaml \| commit 7a310f1 \| routing | LOAD | [`PT.SOCKET.CONN.LOAD.001`](scenarios/connection/PT.SOCKET.CONN.LOAD.001.md) |

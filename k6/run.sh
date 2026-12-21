@@ -22,6 +22,10 @@ source "$env_file"
 set +a
 
 export K6_SCENARIO_ID="$scenario"
+# open() در k6 مسیر نسبی را از محل اسکریپت می‌خواند؛ فایل استخر نسبت به ریشهٔ مخزن مطلق می‌شود.
+if [[ -n "${SOCKET_POOL_FILE:-}" && "$SOCKET_POOL_FILE" != /* ]]; then
+  export SOCKET_POOL_FILE="$root/$SOCKET_POOL_FILE"
+fi
 summary="${SUMMARY_DIR:-k6-results}"
 mkdir -p "$summary"
 
@@ -34,7 +38,8 @@ case "$saturation_enabled" in
     ;;
 esac
 
-script="$(find services -path '*/scripts/*' -name "${scenario}.js" -print -quit)"
+# اسکریپت‌های سرویس زیر services/ و اسکریپت‌های سوکت زیر socket/ هستند.
+script="$(find services socket -path '*/scripts/*' -name "${scenario}.js" -print -quit)"
 if [[ -z "$script" ]]; then
   echo "اسکریپت ${scenario} پیدا نشد" >&2
   exit 2

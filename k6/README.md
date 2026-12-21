@@ -58,6 +58,17 @@ k6/pool.sh status
 
 بلوک `SOCKET_POOL_*` و `PT_SOCKET_POOL_*` در `.env.example` است. `SOCKET_POOL_PHONE_BASE` جدا از `PHONE_BASE` است و بازهٔ این دو هم‌پوشانی ندارد. `K6_BIN` اگر k6 روی PATH نیست مسیر آن را می‌دهد. فایل استخر توکن زنده دارد و در git نمی‌آید.
 
+## سناریوهای سوکت
+
+سناریوهای خود سوکت، مثل `PT.SOCKET.CONN.LOAD.001`، با `k6/run.sh` اجرا می‌شوند. `run.sh` اسکریپت را زیر `services/` و `socket/` پیدا می‌کند و `SOCKET_POOL_FILE` نسبی را نسبت به ریشهٔ مخزن مطلق می‌کند. پیش از اجرا استخر باید کاربر معتبر کافی داشته باشد:
+
+```text
+k6/pool.sh refresh
+k6/run.sh PT.SOCKET.CONN.LOAD.001
+```
+
+k6 کلاینت Socket.IO ندارد. `k6/lib/socket/engineio.js` قاب‌های Engine.IO و Socket.IO v4 را با `k6/ws` می‌سازد. بلوک `SOCKET_URL`، `SOCKET_PATH`، `SOCKET_AUTH_MODE` و `PT_SOCKET_CONN_*` در `.env.example` است. `D-113`
+
 ## نتیجه
 
 k6 روی خروجی استاندارد برای هر آستانه `قبول` یا `رد` می‌نویسد. فایل `k6-results/<scenario>.json` خلاصهٔ خام k6 است. با `SATURATION_ENABLED=true` فایل `k6-results/<scenario>.saturation.txt` نمونه‌های ۱۰ثانیه‌ای اشباع است. با `false` این فایل ساخته نمی‌شود.
@@ -89,7 +100,7 @@ k6/lib/messenger-notification-service/  رفتار سناریوهای اعلان
 k6/lib/user-account-service/    رفتار سناریوهای حساب
 k6/lib/messenger-app-version-service/   رفتار سناریوهای بررسی نسخه
 k6/lib/messenger-app-config-service/    رفتار سناریوهای کانفیگ کلاینت
-k6/lib/socket/               ساخت و تازه‌سازی استخر کاربر سوکت و بارگذار استخر برای اسکریپت سوکت
+k6/lib/socket/               استخر کاربر سوکت، قاب‌های Socket.IO و رفتار سناریوهای سوکت
 k6/pool.sh و k6/pool.py      اجرای استخر و فایل استخر
 ```
 
