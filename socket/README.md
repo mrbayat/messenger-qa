@@ -140,7 +140,7 @@ export default function () {
 
 | ID | هدف | اجرا |
 | --- | --- | --- |
-| [`PT.SOCKET.CONN.LOAD.001`](scenarios/connection/PT.SOCKET.CONN.LOAD.001.md) | اتصال پایدار، یک‌بار `GET_MY_FULL_DEVICES`، و `HEARTBEAT` با فاصلهٔ ثابت ۲۰ تا ۳۰ ثانیه برای هر اتصال | `k6/run.sh PT.SOCKET.CONN.LOAD.001` |
+| [`PT.SOCKET.CONN.LOAD.001`](scenarios/connection/PT.SOCKET.CONN.LOAD.001.md) | اتصال پایدار، `IDENTIFY` در پیش‌زمینه به‌عنوان اولین رویداد، و `HEARTBEAT` با فاصلهٔ ثابت ۲۰ تا ۳۰ ثانیه برای هر اتصال | `k6/run.sh PT.SOCKET.CONN.LOAD.001` |
 
 ترتیب اجرا:
 

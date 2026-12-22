@@ -29,8 +29,8 @@ export function recordFailure(step, timedOut) {
 export const socketConnectFailed = new Rate('socket_connect_failed');
 export const socketConnectLatency = new Trend('socket_connect_latency', true);
 export const socketEstablished = new Counter('socket_established');
-export const socketDevicesFailed = new Rate('socket_devices_failed');
-export const socketDevicesLatency = new Trend('socket_devices_latency', true);
+export const socketIdentifyFailed = new Rate('socket_identify_failed');
+export const socketIdentifyLatency = new Trend('socket_identify_latency', true);
 export const socketHeartbeatFailed = new Rate('socket_heartbeat_failed');
 export const socketHeartbeatLatency = new Trend('socket_heartbeat_latency', true);
 export const socketHeartbeatsSent = new Counter('socket_heartbeats_sent');

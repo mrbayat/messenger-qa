@@ -17,8 +17,8 @@ import {
   socketClosedClean,
   socketConnectFailed,
   socketConnectLatency,
-  socketDevicesFailed,
-  socketDevicesLatency,
+  socketIdentifyFailed,
+  socketIdentifyLatency,
   socketDropped,
   socketEnginePongs,
   socketEstablished,
@@ -32,11 +32,12 @@ import {
 import { loadPool, requireUsers, userForVu } from './pool.js';
 
 // نام رویدادها. SOURCE: socket-gateway-service | commit 7a310f1 | internal/domain/event/events.go
+// و internal/interfaces/socketio/identify/identify.go
 export const EVENTS = {
   heartbeat: 'HEARTBEAT',
   heartbeatAck: 'HEARTBEAT_ACK',
-  devices: 'GET_MY_FULL_DEVICES',
-  devicesAck: 'GET_MY_FULL_DEVICES_ACK',
+  identify: 'IDENTIFY',
+  identifyAck: 'IDENTIFY_ACK',
 };
 
 // رویدادهای سرور که نشانهٔ خطا یا هشدارند و جدا شمرده می‌شوند.
@@ -110,7 +111,11 @@ function notice(name) {
   socketServerEvents.add(1, { event: name });
 }
 
-// یک اتصال کامل: upgrade، CONNECT، یک‌بار GET_MY_FULL_DEVICES، و HEARTBEAT با فاصلهٔ ثابت همین اتصال
+// payload اولین رویداد. کلاینت در پیش‌زمینه است؛ بقیهٔ فیلدها اختیاری‌اند و فرستاده نمی‌شوند.
+// SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.2 و §4.3
+const IDENTIFY_PAYLOAD = { appState: 'foreground' };
+
+// یک اتصال کامل: upgrade، CONNECT، IDENTIFY به‌عنوان اولین رویداد، و HEARTBEAT با فاصلهٔ ثابت همین اتصال
 // تا رسیدن پایان steady. اگر اتصال زودتر بسته شود، افتادن ثبت می‌شود و VU پس از مکث دوباره وصل می‌شود.
 export function holdConnection(id, plan) {
   const deadline = deadlineMs(plan);
@@ -134,8 +139,8 @@ export function holdConnection(id, plan) {
     connected: false,
     established: false,
     closingByUs: false,
-    devicesSentAt: 0,
-    devicesDone: false,
+    identifySentAt: 0,
+    identifyDone: false,
     beats: [],
     connectFailed: false,
     reason: '',
@@ -174,28 +179,31 @@ export function holdConnection(id, plan) {
   }
 
   function onEnvelope(socket, env) {
-    if (env.event === EVENTS.devicesAck) {
-      if (state.devicesDone) {
+    if (env.event === EVENTS.identifyAck) {
+      if (state.identifyDone) {
         return;
       }
-      state.devicesDone = true;
-      const latency = Date.now() - state.devicesSentAt;
-      const devices = env.data && env.data.devices;
-      const shapeOk = env.status === 'success' && Array.isArray(devices);
-      // سرور دستگاه جاری را حذف می‌کند و فقط دستگاه‌های Web را برمی‌گرداند.
-      const ownListed = shapeOk && devices.some((device) => device && device.deviceId === user.deviceId);
-      if (!shapeOk || ownListed) {
+      state.identifyDone = true;
+      const latency = Date.now() - state.identifySentAt;
+      const data = env.data || {};
+      const shapeOk = env.status === 'success' && data.profile !== undefined;
+      // profile.id همان کاربر نشست است و devices فقط دستگاه‌های دیگر کاربر است.
+      const devices = Array.isArray(data.devices) ? data.devices : [];
+      const wrongUser = shapeOk && data.profile.id !== user.userId;
+      const ownListed = shapeOk && devices.includes(user.deviceId);
+      const ok = shapeOk && !wrongUser && !ownListed;
+      if (!ok) {
         recordCorrectness(true);
       }
-      socketDevicesLatency.add(latency);
-      socketDevicesFailed.add(!shapeOk || ownListed);
-      if (shapeOk && !ownListed) {
+      socketIdentifyLatency.add(latency);
+      socketIdentifyFailed.add(!ok);
+      if (ok) {
         state.established = true;
         socketEstablished.add(1);
         socketConnectFailed.add(false);
         startHeartbeats(socket);
       } else {
-        failConnect(socket, 'devices_ack_invalid');
+        failConnect(socket, 'identify_ack_invalid');
       }
       return;
     }
@@ -212,10 +220,10 @@ export function holdConnection(id, plan) {
     }
     if (NOTICE_EVENTS.has(env.event)) {
       notice(env.event);
-      if (!state.devicesDone && state.devicesSentAt > 0 && env.event !== 'auth:access-token:expired') {
-        // پاسخ خطا به جای GET_MY_FULL_DEVICES_ACK. مثلاً ACCESS_DENIED برای نقش غیرموبایل.
-        state.devicesDone = true;
-        socketDevicesFailed.add(true);
+      if (!state.identifyDone && state.identifySentAt > 0 && env.event !== 'auth:access-token:expired') {
+        // پاسخ خطا به جای IDENTIFY_ACK. مثلاً BAD_REQUEST برای payload نامعتبر.
+        state.identifyDone = true;
+        socketIdentifyFailed.add(true);
         failConnect(socket, env.event);
       }
     }
@@ -252,14 +260,14 @@ export function holdConnection(id, plan) {
         case 'connect':
           state.connected = true;
           socketConnectLatency.add(Date.now() - state.startedAt);
-          // اولین و تنها درخواست کاربردی پیش از heartbeat.
-          state.devicesSentAt = Date.now();
-          send(socket, eventPacket(EVENTS.devices));
+          // اولین رویداد کاربردی اتصال. heartbeat فقط پس از IDENTIFY_ACK شروع می‌شود.
+          state.identifySentAt = Date.now();
+          send(socket, eventPacket(EVENTS.identify, IDENTIFY_PAYLOAD));
           socket.setTimeout(() => {
-            if (!state.devicesDone) {
-              state.devicesDone = true;
-              socketDevicesFailed.add(true);
-              failConnect(socket, 'devices_timeout');
+            if (!state.identifyDone) {
+              state.identifyDone = true;
+              socketIdentifyFailed.add(true);
+              failConnect(socket, 'identify_timeout');
             }
           }, plan.ackTimeout * 1000);
           break;
@@ -281,9 +289,9 @@ export function holdConnection(id, plan) {
                 beat.done = true;
                 socketHeartbeatFailed.add(true, Object.assign({ reason: 'rate_limited' }, tags));
               }
-            } else if (limited === EVENTS.devices && !state.devicesDone) {
-              state.devicesDone = true;
-              socketDevicesFailed.add(true);
+            } else if (limited === EVENTS.identify && !state.identifyDone) {
+              state.identifyDone = true;
+              socketIdentifyFailed.add(true);
               failConnect(socket, 'rate_limited');
             }
             break;

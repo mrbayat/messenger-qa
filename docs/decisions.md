@@ -265,7 +265,7 @@ SOURCE: config.develop.yaml | version: unversioned | auth.jwt و auth.otp_expire
 | رویداد | قاعده | سقف IP در qa | بار این سناریو |
 | --- | --- | --- | --- |
 | `HEARTBEAT` | signal: ظرفیت ۳۰، پرشدن ۲۰ در ثانیه، هزینهٔ ۱ | ۶۰ در ثانیه، ظرفیت ۹۰ | ۱۰۰۰ اتصال با فاصلهٔ ۲۰ تا ۳۰ ثانیه: میانگین حدود ۴۰ و بیشینهٔ ۵۰ در ثانیه |
-| `GET_MY_FULL_DEVICES` | read: ظرفیت ۲۰، پرشدن ۵ در ثانیه، هزینهٔ ۲ | ۷٫۵ در ثانیه، ظرفیت ۳۰ رویداد | یک‌بار برای هر اتصال، با نرخ اتصال ۵ در ثانیه |
+| `IDENTIFY` | room با هزینهٔ ۲: ظرفیت ۱۰، پرشدن ۲ در ثانیه | ۳ رویداد در ثانیه، ظرفیت ۱۵ رویداد | یک‌بار برای هر اتصال، با نرخ اتصال ۲ در ثانیه |
 
 SOURCE: config.qa.yaml | commit 7a310f1 | ratelimit؛ SOURCE: socket-gateway-service — cmd/gateway/providers.go | commit 7a310f1 | provideRateLimitRegistry؛ SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.6
 
@@ -274,15 +274,16 @@ SOURCE: config.qa.yaml | commit 7a310f1 | ratelimit؛ SOURCE: socket-gateway-ser
 | مورد | مقدار | دلیل |
 | --- | --- | --- |
 | اتصال هم‌زمان | ۱۰۰۰ | اندازهٔ استخر هدف تیم QA. با کمینهٔ ۲۰ ثانیه، سقف IP برای heartbeat حدود ۱۲۰۰ اتصال از یک IP است |
-| نرخ اتصال | ۵ در ثانیه | زیر ۷٫۵ در ثانیهٔ سقف IP برای `GET_MY_FULL_DEVICES` |
-| Ramp-up | `VUS / 5` ثانیه، ۲۰۰ ثانیه برای ۱۰۰۰ | از نرخ اتصال |
+| نرخ اتصال | ۲ در ثانیه | زیر ۳ در ثانیهٔ سقف IP برای `IDENTIFY`، با جا برای اتصال دوباره |
+| Ramp-up | `VUS / 2` ثانیه، ۵۰۰ ثانیه برای ۱۰۰۰ | از نرخ اتصال |
 | Steady | ۶۰۰ ثانیه | دست‌کم ۲۰ heartbeat برای هر اتصال و چند دورهٔ `conn_ttl` صدثانیه‌ای |
-| فاصلهٔ heartbeat | عدد صحیح یکنواخت در `[20, 30]` ثانیه، یک‌بار برای هر اتصال | درخواست تیم QA؛ زیر `expected_client_heartbeat` سی ثانیه |
+| اولین رویداد | `IDENTIFY` با `appState: foreground`؛ `GET_MY_FULL_DEVICES` فرستاده نمی‌شود | درخواست تیم QA |
+| فاصلهٔ heartbeat | عدد صحیح یکنواخت در `[20, 30]` ثانیه، یک‌بار برای هر اتصال، شروع پس از `IDENTIFY_ACK` | درخواست تیم QA؛ زیر `expected_client_heartbeat` سی ثانیه |
 | مهلت پاسخ | ۱۰ ثانیه برای ACK و برای CONNECT | کمتر از کمینهٔ فاصلهٔ heartbeat، تا پاسخ‌ها قاطی نشوند |
 | مکث اتصال دوباره | ۵ ثانیه | تا اتصال ناموفق حلقهٔ تند نسازد |
 | اتصال برقرارشده | ≥ ۹۹٪ VUS | همان سهم خطای D-106 |
 
-بیش از حدود ۱۲۰۰ اتصال یا نرخ اتصال بیش از ۷ در ثانیه از یک IP، یا چند ماشین k6، یا تصمیم qa دربارهٔ `ip_multiplier` می‌خواهد. `Q.SOCKET.008`
+بیش از حدود ۱۲۰۰ اتصال یا نرخ اتصال بیش از ۳ در ثانیه از یک IP، یا چند ماشین k6، یا تصمیم qa دربارهٔ `ip_multiplier` می‌خواهد. `Q.SOCKET.008`
 
 ## باز
 
