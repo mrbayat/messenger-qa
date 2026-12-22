@@ -31,7 +31,7 @@ SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.2
 - کاربرهای استخر با `MOBILE_OS=Android` ساخته شده‌اند. سرویس سوکت فقط `X-Platform-Id` برابر `Android` یا `Web` را می‌پذیرد. `Q.SOCKET.009`
 - روش رساندن access به APISIX در `SOCKET_AUTH_MODE` درست تنظیم شده است. `Q.SOCKET.007`
 - هیچ اجرای دیگری هم‌زمان از همین کاربرهای استخر به سوکت وصل نیست. دو اتصال از یک دستگاه ورودی مسیریابی یکدیگر را جایگزین می‌کنند.
-- `ratelimit` در qa روشن است. همهٔ کاربرهای مجازی از یک IP می‌آیند و زیر سقف لایهٔ IP می‌مانند. `D-113`، `Q.SOCKET.008`
+- `ratelimit` سرویس سوکت در qa بسته است. پس اینکه همهٔ کاربرهای مجازی از یک IP می‌آیند عدد بار را محدود نمی‌کند. `D-113`
 
 ## 6. Test Flow
 
@@ -65,8 +65,8 @@ SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.2
 | --- | --- |
 | Workload model | closed — هر کاربر مجازی یک اتصال پایدار است. منبع: D-113 |
 | Virtual users / concurrency | ۱۰۰۰ اتصال هم‌زمان. منبع: D-113 |
-| Arrival rate | ۲ اتصال تازه در ثانیه در ramp. منبع: D-113 |
-| Ramp-up | `VUS / CONNECT_RATE`، برای ۱۰۰۰ برابر ۵۰۰ ثانیه، خطی. منبع: D-113 |
+| Arrival rate | ۵ اتصال تازه در ثانیه در ramp. منبع: D-113 |
+| Ramp-up | `VUS / CONNECT_RATE`، برای ۱۰۰۰ برابر ۲۰۰ ثانیه، خطی. منبع: D-113 |
 | Steady state | ۶۰۰ ثانیه با همهٔ اتصال‌ها باز. منبع: D-113 |
 | Ramp-down | بستن هم‌زمان همهٔ اتصال‌ها در پایان steady با `41` |
 | Think time | فاصلهٔ heartbeat، ۲۰ تا ۳۰ ثانیه برای هر اتصال. منبع: درخواست تیم QA؛ زیر `expected_client_heartbeat` برابر ۳۰ ثانیه در config.qa.yaml |
@@ -83,7 +83,7 @@ SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.2
 - اتصال فقط از هدرهایی ساخته می‌شود که gateway بالادست پس از بررسی JWT می‌گذارد. هدر نامعتبر یا ناموجود اتصال را بی‌صدا قطع می‌کند.
 - `IDENTIFY` اختیاری است ولی کلاینت پیش‌زمینه آن را اول می‌فرستد. `appState` خالی یا `foreground` نشست را فعال می‌کند و `background` غیرفعال. مقدار دیگر `BAD_REQUEST` می‌دهد و اتصال قطع می‌شود. پاسخ `IDENTIFY_ACK` شامل `profile{id}`، `config`، `devices` (شناسهٔ دستگاه‌های دیگر کاربر)، `messageStates` و `chatStates` است. پس از آن سرور ممکن است `group:list:ack` و `DEVICE_EVENT_BATCH` بفرستد.
 - `HEARTBEAT` پاسخ `{}` دارد و TTL ورودی مسیریابی را تازه می‌کند. `conn_ttl` صد ثانیه و `expected_client_heartbeat` سی ثانیه است.
-- رویدادی که از سقف نرخ بگذرد حذف می‌شود و سرور `rate_limit_exceeded` می‌فرستد. اتصال قطع نمی‌شود.
+- محدودکنندهٔ نرخ در qa بسته است. اگر روشن باشد، رویدادی که از سقف بگذرد حذف می‌شود و سرور `rate_limit_exceeded` می‌فرستد؛ اسکریپت آن رویداد را ناموفق ثبت می‌کند. SOURCE: تیم QA \| 2026-12-22 \| ratelimit در qa بسته است
 
 SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.1، §4.2، §4.3، §4.6؛ SOURCE: config.qa.yaml | commit 7a310f1 | routing.conn_ttl و routing.expected_client_heartbeat
 
@@ -150,3 +150,4 @@ SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.1، §4.2
 | --- | --- | --- |
 | 2026-12-21 | D-113 | ثبت اولیه و اسکریپت k6 |
 | 2026-12-22 | D-113 | `IDENTIFY` با `appState: foreground` اولین رویداد شد؛ `GET_MY_FULL_DEVICES` حذف شد؛ نرخ اتصال ۲ در ثانیه برای سقف IP `IDENTIFY` |
+| 2026-12-22 | D-113 | ratelimit در qa بسته است؛ نرخ اتصال به ۵ در ثانیه برگشت |

@@ -158,7 +158,7 @@ k6/run.sh PT.SOCKET.CONN.LOAD.001
 
 `SOCKET_URL` نشانی پایهٔ سوکت qa است، مثل `wss://host`. `SOCKET_AUTH_MODE` روش رساندن access به APISIX است: `bearer-header`، `query` یا `direct-headers`. `Q.SOCKET.007`
 
-همهٔ VUهای یک ماشین k6 یک IP دارند و محدودکنندهٔ نرخ سوکت لایهٔ IP دارد. پیش از بالا بردن تعداد اتصال یا نرخ اتصال، جدول سقف IP در D-113 را ببینید. `Q.SOCKET.008`
+محدودکنندهٔ نرخ سوکت (`ratelimit`) در qa بسته است. پس یک IP بودن همهٔ VUهای k6 عدد بار را محدود نمی‌کند. اگر در نتیجه `rate_limit_exceeded` دیده شد، محدودکننده دوباره روشن شده است. `D-113`
 
 ## ریسک مخصوص این فضا
 
