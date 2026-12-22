@@ -17,8 +17,18 @@ import {
   socketClosedClean,
   socketConnectFailed,
   socketConnectLatency,
+  socketDeviceBatchErrors,
+  socketDeviceBatchEvents,
+  socketDeviceBatchLatency,
+  socketDeviceBatchRate,
+  socketDeviceBatchReceived,
+  socketGroupListFailed,
+  socketGroupListLatency,
+  socketGroupListReceived,
+  socketIdentifyAcked,
   socketIdentifyFailed,
   socketIdentifyLatency,
+  socketIdentifySent,
   socketDropped,
   socketEnginePongs,
   socketEstablished,
@@ -38,6 +48,12 @@ export const EVENTS = {
   heartbeatAck: 'HEARTBEAT_ACK',
   identify: 'IDENTIFY',
   identifyAck: 'IDENTIFY_ACK',
+  // پیام‌هایی که سرور پس از IDENTIFY_ACK خودش می‌فرستد.
+  // group:list:ack همیشه، مگر خواندن گروه‌ها خطا بدهد. DEVICE_EVENT_BATCH فقط اگر برای دستگاه رویداد ذخیره‌شده باشد.
+  // SOURCE: socket-gateway-service | commit 7a310f1 | internal/interfaces/socketio/identify/groups.go
+  // و internal/application/service/devicesync/service.go
+  groupListAck: 'group:list:ack',
+  deviceEventBatch: 'DEVICE_EVENT_BATCH',
 };
 
 // رویدادهای سرور که نشانهٔ خطا یا هشدارند و جدا شمرده می‌شوند.
@@ -141,6 +157,9 @@ export function holdConnection(id, plan) {
     closingByUs: false,
     identifySentAt: 0,
     identifyDone: false,
+    // پنجرهٔ انتظار برای پیام‌های پس از IDENTIFY_ACK. pending یعنی هنوز نرسیده و پنجره باز است.
+    groupListPending: false,
+    deviceBatchPending: false,
     beats: [],
     connectFailed: false,
     reason: '',
@@ -157,6 +176,41 @@ export function holdConnection(id, plan) {
       state.closingByUs = true;
       socket.close();
     }
+  }
+
+  function settleGroupList(ok, latency, reason) {
+    if (!state.groupListPending) {
+      return;
+    }
+    state.groupListPending = false;
+    if (latency !== undefined) {
+      socketGroupListReceived.add(1);
+      socketGroupListLatency.add(latency);
+    }
+    socketGroupListFailed.add(!ok, { reason });
+  }
+
+  function settleDeviceBatch(received, latency, events, hasMore) {
+    if (!state.deviceBatchPending) {
+      return;
+    }
+    state.deviceBatchPending = false;
+    socketDeviceBatchRate.add(received);
+    if (received) {
+      socketDeviceBatchReceived.add(1, { has_more: String(hasMore) });
+      socketDeviceBatchLatency.add(latency);
+      socketDeviceBatchEvents.add(events);
+    }
+  }
+
+  // پس از IDENTIFY_ACK تا ACK_TIMEOUT_SECONDS منتظر group:list:ack و DEVICE_EVENT_BATCH می‌ماند.
+  function awaitIdentifyPushes(socket) {
+    state.groupListPending = true;
+    state.deviceBatchPending = true;
+    socket.setTimeout(() => {
+      settleGroupList(false, undefined, 'timeout');
+      settleDeviceBatch(false);
+    }, plan.ackTimeout * 1000);
   }
 
   function startHeartbeats(socket) {
@@ -198,6 +252,8 @@ export function holdConnection(id, plan) {
       socketIdentifyLatency.add(latency);
       socketIdentifyFailed.add(!ok);
       if (ok) {
+        socketIdentifyAcked.add(1);
+        awaitIdentifyPushes(socket);
         state.established = true;
         socketEstablished.add(1);
         socketConnectFailed.add(false);
@@ -205,6 +261,18 @@ export function holdConnection(id, plan) {
       } else {
         failConnect(socket, 'identify_ack_invalid');
       }
+      return;
+    }
+    if (env.event === EVENTS.groupListAck) {
+      const data = env.data || {};
+      const ok = env.status === 'success' && Array.isArray(data.groups);
+      settleGroupList(ok, Date.now() - state.identifySentAt, ok ? 'ok' : 'invalid');
+      return;
+    }
+    if (env.event === EVENTS.deviceEventBatch) {
+      const data = env.data || {};
+      const events = Array.isArray(data.events) ? data.events.length : 0;
+      settleDeviceBatch(true, Date.now() - state.identifySentAt, events, Boolean(data.hasMore));
       return;
     }
     if (env.event === EVENTS.heartbeatAck) {
@@ -220,6 +288,10 @@ export function holdConnection(id, plan) {
     }
     if (NOTICE_EVENTS.has(env.event)) {
       notice(env.event);
+      if (env.event === 'INTERNAL_SERVER_ERROR' && state.deviceBatchPending) {
+        // خواندن رویدادهای دستگاه پس از IDENTIFY شکست خورده است. SOURCE: devicesync/service.go emitLoadFailure
+        socketDeviceBatchErrors.add(1);
+      }
       if (!state.identifyDone && state.identifySentAt > 0 && env.event !== 'auth:access-token:expired') {
         // پاسخ خطا به جای IDENTIFY_ACK. مثلاً BAD_REQUEST برای payload نامعتبر.
         state.identifyDone = true;
@@ -262,6 +334,7 @@ export function holdConnection(id, plan) {
           socketConnectLatency.add(Date.now() - state.startedAt);
           // اولین رویداد کاربردی اتصال. heartbeat فقط پس از IDENTIFY_ACK شروع می‌شود.
           state.identifySentAt = Date.now();
+          socketIdentifySent.add(1);
           send(socket, eventPacket(EVENTS.identify, IDENTIFY_PAYLOAD));
           socket.setTimeout(() => {
             if (!state.identifyDone) {
@@ -318,6 +391,9 @@ export function holdConnection(id, plan) {
         return;
       }
       socketHeldSeconds.add(heldSeconds);
+      // اتصال پیش از رسیدن پیام‌های پس از IDENTIFY بسته شد.
+      settleGroupList(false, undefined, 'closed');
+      settleDeviceBatch(false);
       // heartbeatهای بی‌پاسخ در لحظهٔ بسته شدن، اگر هنوز timeout نشده‌اند، ناموفق‌اند.
       for (const beat of state.beats) {
         if (!beat.done) {

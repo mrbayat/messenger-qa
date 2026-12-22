@@ -71,7 +71,7 @@ k6 کلاینت Socket.IO ندارد. `k6/lib/socket/engineio.js` قاب‌ها�
 
 ## نتیجه
 
-k6 روی خروجی استاندارد برای هر آستانه `قبول` یا `رد` می‌نویسد. فایل `k6-results/<scenario>.json` خلاصهٔ خام k6 است. با `SATURATION_ENABLED=true` فایل `k6-results/<scenario>.saturation.txt` نمونه‌های ۱۰ثانیه‌ای اشباع است. با `false` این فایل ساخته نمی‌شود.
+k6 روی خروجی استاندارد برای هر آستانه `قبول` یا `رد` می‌نویسد. فایل `k6-results/<scenario>.json` خلاصهٔ خام k6 است. سناریوهای اتصال سوکت گزارش خوانا را در `k6-results/<scenario>.report.txt` هم می‌نویسند. با `SATURATION_ENABLED=true` فایل `k6-results/<scenario>.saturation.txt` نمونه‌های ۱۰ثانیه‌ای اشباع است. با `false` این فایل ساخته نمی‌شود.
 
 | شاخص | معنی |
 | --- | --- |

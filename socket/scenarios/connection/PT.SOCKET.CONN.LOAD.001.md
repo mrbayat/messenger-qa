@@ -37,10 +37,11 @@ SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.2
 
 1. آماده‌سازی، در init: بارگذار استخر کاربرهای معتبر را می‌خواند. کاربر مجازی `n` کاربر `n` را برمی‌دارد.
 2. اتصال: `GET <SOCKET_URL>/socket.io/?EIO=4&transport=websocket` با access کاربر. پاسخ باید `101` باشد. سرور قاب open Engine.IO (`0{...}`) را می‌فرستد و کلاینت `40` می‌فرستد. سرور `40{"sid":...}` می‌دهد. زمان از شروع upgrade تا همین قاب، تأخیر اتصال است.
-3. اولین رویداد: کلاینت `42["IDENTIFY",{"appState":"foreground"}]` را یک‌بار می‌فرستد. پاسخ روی کانال `message` با `event` برابر `IDENTIFY_ACK` و `status` برابر `success` است. `data.profile.id` همان `userId` کاربر استخر است و `data.devices` دستگاه جاری را ندارد. با رسیدن این پاسخ اتصال «برقرار» شمرده می‌شود. پیام‌های بعدی سرور مثل `group:list:ack` و `DEVICE_EVENT_BATCH` خوانده و کنار گذاشته می‌شوند.
-4. نگه‌داشتن: فقط پس از `IDENTIFY_ACK`، هر `beat` ثانیه یک `42["HEARTBEAT"]` فرستاده می‌شود. پاسخ `HEARTBEAT_ACK` با `status` برابر `success` است. پاسخ‌ها به ترتیب فرستادن با heartbeatها جفت می‌شوند. ping Engine.IO سرور (`2`) با `3` جواب می‌گیرد.
-5. پایان: در پایان steady، کلاینت `41` می‌فرستد و اتصال را می‌بندد. این بستن تمیز است و افتادن شمرده نمی‌شود.
-6. افتادن: اگر اتصال پیش از پایان بسته شود، `socket_dropped` ثبت می‌شود، heartbeatهای بی‌پاسخ ناموفق‌اند، و کاربر مجازی پس از مکث دوباره از گام ۲ شروع می‌کند.
+3. اولین رویداد: کلاینت `42["IDENTIFY",{"appState":"foreground"}]` را یک‌بار می‌فرستد. پاسخ روی کانال `message` با `event` برابر `IDENTIFY_ACK` و `status` برابر `success` است. `data.profile.id` همان `userId` کاربر استخر است و `data.devices` دستگاه جاری را ندارد. با رسیدن این پاسخ اتصال «برقرار» شمرده می‌شود.
+4. پیام‌های خودکار پس از `IDENTIFY`: سرور پس از `IDENTIFY_ACK` بدون درخواست دیگر کلاینت `group:list:ack` و، اگر برای دستگاه رویداد ذخیره‌شده باشد، `DEVICE_EVENT_BATCH` را می‌فرستد. کلاینت تا `ACK_TIMEOUT_SECONDS` پس از `IDENTIFY_ACK` منتظر هر دو می‌ماند و رسیدن، تأخیر از فرستادن `IDENTIFY`، و تعداد رویدادهای دستگاه را ثبت می‌کند. اگر `hasMore` درست باشد، `DEVICE_SYNC_NEXT` فرستاده نمی‌شود؛ فقط برچسب `has_more` ثبت می‌شود.
+5. نگه‌داشتن: فقط پس از `IDENTIFY_ACK`، هر `beat` ثانیه یک `42["HEARTBEAT"]` فرستاده می‌شود. پاسخ `HEARTBEAT_ACK` با `status` برابر `success` است. پاسخ‌ها به ترتیب فرستادن با heartbeatها جفت می‌شوند. ping Engine.IO سرور (`2`) با `3` جواب می‌گیرد.
+6. پایان: در پایان steady، کلاینت `41` می‌فرستد و اتصال را می‌بندد. این بستن تمیز است و افتادن شمرده نمی‌شود.
+7. افتادن: اگر اتصال پیش از پایان بسته شود، `socket_dropped` ثبت می‌شود، heartbeatهای بی‌پاسخ ناموفق‌اند، و کاربر مجازی پس از مکث دوباره از گام ۲ شروع می‌کند.
 
 ## 7. API / Operations
 
@@ -49,8 +50,9 @@ SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.2
 | 1 | کلاینت موبایل از APISIX | upgrade روی `/socket.io/` با `EIO=4` و `transport=websocket` | WebSocket | access موبایل معتبر کاربر استخر | `101` و سپس قاب open Engine.IO | SOURCE: socket-gateway-service — Architecture \| commit 7a310f1 \| §4.1 و §4.2 |
 | 2 | کلاینت | CONNECT به namespace `/` (`40`) | Socket.IO v4 | بدون payload | `40{"sid":...}` | SOURCE: socket-gateway-service — Architecture \| commit 7a310f1 \| §4.1 |
 | 3 | کلاینت | `IDENTIFY`، یک‌بار و اولین رویداد | Socket.IO event | `{"appState":"foreground"}` | `IDENTIFY_ACK` با `status: success`، `profile.id` برابر کاربر و `devices` بدون دستگاه جاری | SOURCE: socket-gateway-service — Architecture \| commit 7a310f1 \| §4.2، §4.3 و §12.1 |
-| 4 | کلاینت | `HEARTBEAT`، هر `beat` ثانیه پس از `IDENTIFY_ACK` | Socket.IO event | بدون payload | `HEARTBEAT_ACK` با `status: success` | SOURCE: socket-gateway-service — Architecture \| commit 7a310f1 \| §4.3، Session, presence & devices |
-| 5 | سرور و کلاینت | ping و pong Engine.IO | Engine.IO v4 | — | کلاینت هر `2` را با `3` جواب می‌دهد | SOURCE: config.qa.yaml \| commit 7a310f1 \| socketio.ping_interval و ping_timeout |
+| 4 | سرور، خودکار پس از `IDENTIFY_ACK` | `group:list:ack` و `DEVICE_EVENT_BATCH` | Socket.IO event روی `message` | — | `group:list:ack` با `status: success` و `groups` آرایه برای هر `IDENTIFY` موفق؛ `DEVICE_EVENT_BATCH` فقط اگر رویداد ذخیره‌شده باشد | SOURCE: socket-gateway-service \| commit 7a310f1 \| internal/interfaces/socketio/identify/groups.go و internal/application/service/devicesync/service.go |
+| 5 | کلاینت | `HEARTBEAT`، هر `beat` ثانیه پس از `IDENTIFY_ACK` | Socket.IO event | بدون payload | `HEARTBEAT_ACK` با `status: success` | SOURCE: socket-gateway-service — Architecture \| commit 7a310f1 \| §4.3، Session, presence & devices |
+| 6 | سرور و کلاینت | ping و pong Engine.IO | Engine.IO v4 | — | کلاینت هر `2` را با `3` جواب می‌دهد | SOURCE: config.qa.yaml \| commit 7a310f1 \| socketio.ping_interval و ping_timeout |
 
 ## 8. Test Data
 
@@ -91,6 +93,8 @@ SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.1، §4.2
 
 - اتصال ناموفق است اگر upgrade برابر `101` نباشد، CONNECT تا `CONNECT_TIMEOUT_SECONDS` نرسد، سرور `44` بدهد، اتصال پیش از پاسخ `IDENTIFY` بسته شود، یا پاسخ آن درست نباشد.
 - پاسخ `IDENTIFY` ناموفق است اگر تا `ACK_TIMEOUT_SECONDS` نرسد، به‌جایش خطا یا `rate_limit_exceeded` بیاید، یا `status` برابر `success` نباشد. اگر `profile.id` کاربر دیگری باشد یا دستگاه جاری در `devices` باشد، خطای صحت است.
+- `group:list:ack` ناموفق است اگر تا `ACK_TIMEOUT_SECONDS` پس از `IDENTIFY_ACK` نرسد، `status` برابر `success` نباشد، `groups` آرایه نباشد، یا اتصال پیش از آن بسته شود.
+- نرسیدن `DEVICE_EVENT_BATCH` خطا نیست. سرور آن را فقط وقتی می‌فرستد که برای دستگاه رویداد ذخیره‌شده باشد. سهم دریافت آن گزارش می‌شود و آستانه ندارد. `INTERNAL_SERVER_ERROR` در همان پنجره خطای خواندن رویداد دستگاه شمرده می‌شود.
 - heartbeat ناموفق است اگر پاسخ تا `ACK_TIMEOUT_SECONDS` نرسد، `status` برابر `success` نباشد، برای آن `rate_limit_exceeded` بیاید، یا اتصال پیش از پاسخ بسته شود.
 - اتصال افتاده است اگر اتصال برقرارشده پیش از پایان steady، بدون بستن کلاینت، بسته شود.
 - رویدادهای `BAD_REQUEST`، `ACCESS_DENIED`، `NOT_FOUND`، `INTERNAL_SERVER_ERROR` و `auth:access-token:expired` در `socket_server_events` با برچسب `event` شمرده می‌شوند.
@@ -99,17 +103,17 @@ SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.1، §4.2
 
 | شاخص | تعریف در این سناریو | پنجره |
 | --- | --- | --- |
-| Throughput | اتصال برقرارشده (`socket_established`)، heartbeat فرستاده‌شده (`socket_heartbeats_sent`) | کل اجرا |
-| Latency | تأخیر اتصال تا `40` (`socket_connect_latency`)، تأخیر `IDENTIFY` تا `IDENTIFY_ACK` (`socket_identify_latency`)، تأخیر heartbeat تا ACK (`socket_heartbeat_latency`). p50، p95، p99، max | کل اجرا |
-| Error rate | اتصال ناموفق (`socket_connect_failed`)، پاسخ `IDENTIFY` ناموفق (`socket_identify_failed`)، heartbeat ناموفق (`socket_heartbeat_failed`)، اتصال افتاده (`socket_dropped`) | کل اجرا |
+| Throughput | اتصال برقرارشده (`socket_established`)، `IDENTIFY` فرستاده‌شده و موفق (`socket_identify_sent`، `socket_identify_acked`)، `group:list:ack` و `DEVICE_EVENT_BATCH` دریافت‌شده (`socket_group_list_received`، `socket_device_batch_received`)، heartbeat فرستاده‌شده (`socket_heartbeats_sent`) | کل اجرا |
+| Latency | تأخیر اتصال تا `40` (`socket_connect_latency`)، تأخیر `IDENTIFY` تا `IDENTIFY_ACK` (`socket_identify_latency`)، تأخیر `group:list:ack` و `DEVICE_EVENT_BATCH` از فرستادن `IDENTIFY` (`socket_group_list_latency`، `socket_device_batch_latency`)، تأخیر heartbeat تا ACK (`socket_heartbeat_latency`). p50، p95، p99، max | کل اجرا |
+| Error rate | اتصال ناموفق (`socket_connect_failed`)، پاسخ `IDENTIFY` ناموفق (`socket_identify_failed`)، `group:list:ack` ناموفق (`socket_group_list_failed`)، سهم دریافت `DEVICE_EVENT_BATCH` (`socket_device_batch_rate`، فقط گزارش)، heartbeat ناموفق (`socket_heartbeat_failed`)، اتصال افتاده (`socket_dropped`) | کل اجرا |
 | Saturation | not applicable — دسترسی اجراکننده به Redis و NATS سرویس سوکت تعریف نشده است. اشباع از داشبورد سرویس سوکت جدا خوانده می‌شود | — |
 
 ## 12. Success Criteria
 
 - Throughput: اتصال برقرارشده ≥ ۹۹٪ VUS | پنجره: کل اجرا | منبع: D-113، D-106
-- Latency p95: < 1000 ms برای اتصال، `IDENTIFY` و heartbeat | پنجره: کل اجرا | منبع: D-106
-- Latency p99: < 2000 ms برای اتصال، `IDENTIFY` و heartbeat | پنجره: کل اجرا | منبع: D-106
-- Error rate: < 1% برای اتصال، `IDENTIFY`، heartbeat و افتادن | پنجره: کل اجرا | منبع: D-106
+- Latency p95: < 1000 ms برای اتصال، `IDENTIFY`، `group:list:ack` و heartbeat | پنجره: کل اجرا | منبع: D-106
+- Latency p99: < 2000 ms برای اتصال، `IDENTIFY`، `group:list:ack` و heartbeat | پنجره: کل اجرا | منبع: D-106
+- Error rate: < 1% برای اتصال، `IDENTIFY`، `group:list:ack`، heartbeat و افتادن | پنجره: کل اجرا | منبع: D-106
 - Saturation: not applicable
 - صحت زیر بار: `profile.id` در `IDENTIFY_ACK` همان کاربر است و دستگاه جاری در `devices` نیست (`correctness_failed` برابر ۰)
 
@@ -141,6 +145,7 @@ SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.1، §4.2
 - `ACK_TIMEOUT_SECONDS` باید از کمینهٔ فاصلهٔ heartbeat کمتر باشد. اسکریپت در غیر این صورت پیش از بار رد می‌شود.
 - اسکریپت `auth:access-token:resume` نمی‌فرستد. توکن کاربر استخر باید تا پایان اجرا معتبر باشد و بارگذار همین را می‌سنجد.
 - برچسب `heartbeat_s` روی متریک heartbeat فاصلهٔ همان اتصال است.
+- گزارش اجرا روی خروجی استاندارد و در `k6-results/PT.SOCKET.CONN.LOAD.001.report.txt` است. برای هر اجرا شمار `IDENTIFY` فرستاده‌شده، `IDENTIFY_ACK` موفق، `group:list:ack` و `DEVICE_EVENT_BATCH` دریافت‌شده، درصد و تأخیر هر کدام را دارد. خلاصهٔ خام k6 در `k6-results/PT.SOCKET.CONN.LOAD.001.json` است.
 - `IDENTIFY_ACK` در qa به کلاینت `heartbeatIntervalMilliSeconds` برابر ۱۵۰۰۰ را می‌گوید. این سناریو به درخواست تیم QA بازهٔ ۲۰ تا ۳۰ ثانیه را نگه می‌دارد که زیر `expected_client_heartbeat` سی ثانیه است. SOURCE: config.qa.yaml \| commit 7a310f1 \| identify.heartbeat_interval_ms
 - `GET_MY_FULL_DEVICES` در این سناریو فرستاده نمی‌شود.
 
@@ -151,3 +156,4 @@ SOURCE: socket-gateway-service — Architecture | commit 7a310f1 | §4.1، §4.2
 | 2026-12-21 | D-113 | ثبت اولیه و اسکریپت k6 |
 | 2026-12-22 | D-113 | `IDENTIFY` با `appState: foreground` اولین رویداد شد؛ `GET_MY_FULL_DEVICES` حذف شد؛ نرخ اتصال ۲ در ثانیه برای سقف IP `IDENTIFY` |
 | 2026-12-22 | D-113 | ratelimit در qa بسته است؛ نرخ اتصال به ۵ در ثانیه برگشت |
+| 2026-12-22 | D-113 | سنجش و گزارش `group:list:ack` و `DEVICE_EVENT_BATCH` پس از هر `IDENTIFY` |
